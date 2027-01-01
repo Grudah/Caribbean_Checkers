@@ -658,6 +658,7 @@
     }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
 </head>
 <body>
@@ -711,7 +712,7 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings</div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v2)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
@@ -2799,74 +2800,36 @@
     }
 
     /* ==========================================================================
-       7. MQTT 3.1.1 OVER WEBSOCKET MULTIPLAYER, CHAT & PRESS-TO-TALK (PTT)
+       7. PEERJS WEBRTC (PORT 443) MULTIPLAYER, CHAT & PRESS-TO-TALK (PTT)
        ========================================================================== */
     let micStream = null;
     let audioTrack = null;
 
-    const MQTT_WSS_BROKERS = [
-      "wss://mqtt.eclipseprojects.io:443/mqtt",
-      "wss://broker.emqx.io:8084/mqtt",
-      "wss://broker.hivemq.com:8884/mqtt"
-    ];
     let currentRoomCode = "";
-    let relayWs = null;
-    let relayPingTimer = null;
-    let relayBrokerIdx = 0;
+    let peerInstance = null;
+    let peerConn = null;
+    let relayConnectTimeout = null;
     const myClientId = "dc_web_" + Math.random().toString(36).slice(2, 10);
     let relayConnected = false;
     let relayPendingPubs = [];
     let relayHandshakeTimer = null;
     let opponentConnected = false;
 
-    function utf8Bytes(str) {
-      return new TextEncoder().encode(str);
-    }
-    function mqttWriteStr(arr, str) {
-      const b = utf8Bytes(str);
-      arr.push((b.length >> 8) & 0xFF, b.length & 0xFF);
-      for (let i = 0; i < b.length; i++) arr.push(b[i]);
-    }
-    function mqttFrame(header, body) {
-      const out = [header];
-      let len = body.length;
-      do {
-        let d = len % 128;
-        len = Math.floor(len / 128);
-        if (len > 0) d |= 0x80;
-        out.push(d);
-      } while (len > 0);
-      const res = new Uint8Array(out.length + body.length);
-      res.set(out, 0);
-      res.set(body, out.length);
-      return res;
-    }
-    function mqttEncodeConnect(clientId) {
-      const body = [];
-      mqttWriteStr(body, "MQTT");
-      body.push(0x04, 0x02, 0x00, 25);
-      mqttWriteStr(body, clientId);
-      return mqttFrame(0x10, body);
-    }
-    function mqttEncodeSubscribe(packetId, topics) {
-      const body = [(packetId >> 8) & 0xFF, packetId & 0xFF];
-      topics.forEach(t => { mqttWriteStr(body, t); body.push(0x00); });
-      return mqttFrame(0x82, body);
-    }
-    function mqttEncodePublish(topic, text) {
-      const body = [];
-      mqttWriteStr(body, topic);
-      const p = utf8Bytes(text);
-      for (let i = 0; i < p.length; i++) body.push(p[i]);
-      return mqttFrame(0x30, body);
-    }
-    function relayPublish(topic, text) {
-      if (relayWs && relayWs.readyState === WebSocket.OPEN && relayConnected) {
-        try { relayWs.send(mqttEncodePublish(topic, text)); return true; } catch (_) {}
+    const PEER_CONFIG = {
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" }
+        ]
       }
-      if (relayPendingPubs.length < 16) relayPendingPubs.push([topic, text]);
-      return false;
+    };
+
+    function getRoomPeerId(code) {
+      return "dc10x10-room-" + code.toLowerCase().replace(/[^a-z0-9]/g, "");
     }
+
     function relaySend(payloadObj) {
       if (!currentRoomCode) return;
       if (typeof payloadObj === 'string') {
@@ -2874,9 +2837,17 @@
       }
       payloadObj.senderId = myClientId;
       payloadObj.roomCode = currentRoomCode;
-      const base = "dc1_" + currentRoomCode.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const sendTopic = "dc/" + base + "/" + (playerColor === 'W' ? "out" : "in");
-      relayPublish(sendTopic, JSON.stringify(payloadObj));
+      const serialized = JSON.stringify(payloadObj);
+      if (peerConn && peerConn.open) {
+        try {
+          peerConn.send(serialized);
+          return true;
+        } catch (e) {
+          console.error("PeerJS send error:", e);
+        }
+      }
+      if (relayPendingPubs.length < 16) relayPendingPubs.push(serialized);
+      return false;
     }
 
     let myPlayerName = "Player 1";
@@ -2944,10 +2915,10 @@
         if (startBtn) {
           if (playerColor === 'W') {
             startBtn.style.display = 'block';
-            startBtn.disabled = false;
-            startBtn.innerText = '🎮 START MULTIPLAYER GAME';
-            startBtn.style.opacity = '1.0';
-            startBtn.style.cursor = 'pointer';
+            startBtn.disabled = !opponentConnected;
+            startBtn.innerText = opponentConnected ? '🎮 START MULTIPLAYER GAME' : '⏳ Waiting for Opponent to Join...';
+            startBtn.style.opacity = opponentConnected ? '1.0' : '0.65';
+            startBtn.style.cursor = opponentConnected ? 'pointer' : 'not-allowed';
           } else {
             startBtn.style.display = 'block';
             startBtn.disabled = true;
@@ -2965,12 +2936,18 @@
       }
     }
 
-    function exitMultiplayer() {
+    function cleanupPeerConnection() {
       if (relayHandshakeTimer) { clearInterval(relayHandshakeTimer); relayHandshakeTimer = null; }
-      if (relayPingTimer) { clearInterval(relayPingTimer); relayPingTimer = null; }
-      if (relayWs) { try { relayWs.close(); } catch (_) {} relayWs = null; }
+      if (relayConnectTimeout) { clearTimeout(relayConnectTimeout); relayConnectTimeout = null; }
+      if (peerConn) { try { peerConn.close(); } catch (_) {} peerConn = null; }
+      if (peerInstance) { try { peerInstance.destroy(); } catch (_) {} peerInstance = null; }
       relayConnected = false;
       opponentConnected = false;
+      relayPendingPubs = [];
+    }
+
+    function exitMultiplayer() {
+      cleanupPeerConnection();
       currentRoomCode = "";
 
       gameMode = 'ai';
@@ -2998,121 +2975,143 @@
       showGameStatus("🤖 Returned to Single-Player vs Dread AI");
     }
 
+    function wirePeerDataChannel(conn) {
+      peerConn = conn;
+
+      conn.on('open', () => {
+        if (relayConnectTimeout) { clearTimeout(relayConnectTimeout); relayConnectTimeout = null; }
+        relayConnected = true;
+        const dot = document.getElementById('statusDot');
+        if (dot) dot.className = 'status-dot online';
+
+        while (relayPendingPubs.length > 0) {
+          try { conn.send(relayPendingPubs.shift()); } catch (_) {}
+        }
+
+        const sendPresenceHandshake = () => {
+          const nameInput = document.getElementById('playerNameInput');
+          if (nameInput && nameInput.value.trim()) {
+            myPlayerName = nameInput.value.trim();
+          }
+          relaySend({ type: 'HANDSHAKE', name: myPlayerName });
+        };
+
+        sendPresenceHandshake();
+        if (relayHandshakeTimer) clearInterval(relayHandshakeTimer);
+        relayHandshakeTimer = setInterval(() => {
+          if (gameMode === 'net' && relayConnected && !opponentConnected) {
+            sendPresenceHandshake();
+          }
+        }, 1500);
+      });
+
+      conn.on('data', (data) => {
+        const str = (typeof data === 'string') ? data : JSON.stringify(data);
+        handleIncomingRelayMessage(str);
+      });
+
+      conn.on('close', () => {
+        if (peerConn !== conn) return;
+        relayConnected = false;
+        opponentConnected = false;
+        updateMultiplayerButtonsUI();
+        const dot = document.getElementById('statusDot');
+        if (dot) dot.className = 'status-dot';
+        const statusEl = document.getElementById('roomStatusText');
+        if (statusEl && gameMode === 'net') {
+          statusEl.innerHTML = `<span style="color:#ff4d4d; font-weight:700;">Opponent disconnected.</span>`;
+        }
+      });
+
+      conn.on('error', (err) => {
+        console.error("PeerJS connection error:", err);
+        const statusEl = document.getElementById('roomStatusText');
+        if (statusEl && gameMode === 'net') {
+          statusEl.innerHTML = `<span style="color:#ff4d4d; font-weight:700;">Connection error: ${err.message || err.type || 'failed'}</span>`;
+        }
+      });
+    }
+
     function startRelayConnection(code, isHost) {
+      cleanupPeerConnection();
       currentRoomCode = code;
-      opponentConnected = false;
-      const base = "dc1_" + code.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const roomWildcardTopic = "dc/" + base + "/#";
-
-      if (relayHandshakeTimer) { clearInterval(relayHandshakeTimer); relayHandshakeTimer = null; }
-      if (relayPingTimer) { clearInterval(relayPingTimer); relayPingTimer = null; }
-      if (relayWs) { try { relayWs.close(); } catch (_) {} relayWs = null; }
-      relayConnected = false;
-
       updateMultiplayerButtonsUI();
 
-      const brokerUrl = MQTT_WSS_BROKERS[relayBrokerIdx % MQTT_WSS_BROKERS.length];
       const statusEl = document.getElementById('roomStatusText');
+      if (typeof Peer === 'undefined') {
+        if (statusEl) {
+          statusEl.innerHTML = `<span style="color:#ff4d4d; font-weight:700;">Multiplayer library failed to load. Check internet and reload page.</span>`;
+        }
+        return;
+      }
+
       if (statusEl) {
         if (isHost) {
-          statusEl.innerHTML = `<span style="color:#ffd700; font-weight:700; font-size:15px;">Host Room Code: ${code}</span><br><span style="color:#00ff88; font-size:12px; font-weight:600;">Share code & wait for opponent to join...</span>`;
+          statusEl.innerHTML = `<span style="color:#ffd700; font-weight:700; font-size:15px;">Creating Room ${code}...</span><br><span style="color:#aaa; font-size:12px;">Connecting to server...</span>`;
         } else {
-          statusEl.innerHTML = `<span style="color:#ff9800; font-weight:700;">Connecting to room ${code}...</span>`;
+          statusEl.innerHTML = `<span style="color:#ff9800; font-weight:700;">Joining Room ${code}...</span><br><span style="color:#aaa; font-size:12px;">Connecting to server...</span>`;
         }
       }
 
-      const ws = new WebSocket(brokerUrl, ["mqtt"]);
-      ws.binaryType = "arraybuffer";
-      relayWs = ws;
+      const hostPeerId = getRoomPeerId(code);
+      const myPeerId = isHost ? hostPeerId : undefined;
+      const peer = myPeerId ? new Peer(myPeerId, PEER_CONFIG) : new Peer(PEER_CONFIG);
+      peerInstance = peer;
 
-      ws.onopen = () => {
-        ws.send(mqttEncodeConnect(myClientId));
-      };
+      peer.on('open', (id) => {
+        if (peerInstance !== peer) return;
+        const dot = document.getElementById('statusDot');
+        if (dot) dot.className = 'status-dot online';
 
-      ws.onmessage = (ev) => {
-        const bytes = new Uint8Array(ev.data);
-        let pos = 0;
-        const dec = new TextDecoder();
-        while (pos < bytes.length) {
-          const hdr = bytes[pos++];
-          let mult = 1, remLen = 0, b = 0;
-          do {
-            if (pos >= bytes.length) return;
-            b = bytes[pos++];
-            remLen += (b & 0x7F) * mult;
-            mult *= 128;
-          } while ((b & 0x80) !== 0);
-          const endPos = pos + remLen;
-          if (endPos > bytes.length) return;
-          const ptype = hdr & 0xF0;
-
-          if (ptype === 0x20 && remLen >= 2 && bytes[pos + 1] === 0) {
-            relayConnected = true;
-            document.getElementById('statusDot').className = 'status-dot online';
-            ws.send(mqttEncodeSubscribe(1, [roomWildcardTopic]));
-
-            while (relayPendingPubs.length > 0) {
-              const [t, p] = relayPendingPubs.shift();
-              ws.send(mqttEncodePublish(t, p));
-            }
-
-            const sendPresenceHandshake = () => {
-              const nameInput = document.getElementById('playerNameInput');
-              if (nameInput && nameInput.value.trim()) {
-                myPlayerName = nameInput.value.trim();
-              }
-              relaySend({ type: 'HANDSHAKE', name: myPlayerName });
-            };
-
-            sendPresenceHandshake();
-
-            if (relayHandshakeTimer) clearInterval(relayHandshakeTimer);
-            relayHandshakeTimer = setInterval(() => {
-              if (gameMode === 'net' && relayConnected && !opponentConnected) {
-                sendPresenceHandshake();
-              }
-            }, 2000);
-
-            if (relayPingTimer) clearInterval(relayPingTimer);
-            relayPingTimer = setInterval(() => {
-              if (ws.readyState === WebSocket.OPEN) {
-                ws.send(new Uint8Array([0xC0, 0x00]));
-              }
-            }, 18000);
-          } else if (ptype === 0x30) {
-            const tLen = (bytes[pos] << 8) | bytes[pos + 1];
-            let pOff = pos + 2 + tLen;
-            const topic = dec.decode(bytes.subarray(pos + 2, pOff));
-            const qos = (hdr >> 1) & 0x03;
-            if (qos > 0) pOff += 2;
-            const text = dec.decode(bytes.subarray(pOff, endPos));
-            if (text) {
-              handleIncomingRelayMessage(text);
-            }
+        if (isHost) {
+          if (statusEl) {
+            statusEl.innerHTML = `<span style="color:#ffd700; font-weight:700; font-size:15px;">Host Room Code: ${code}</span><br><span style="color:#00ff88; font-size:12px; font-weight:600;">Online! Waiting for opponent to join...</span>`;
           }
-          pos = endPos;
-        }
-      };
+        } else {
+          if (statusEl) {
+            statusEl.innerHTML = `<span style="color:#ff9800; font-weight:700;">Server Online — Calling Host ${code}...</span>`;
+          }
+          const conn = peer.connect(hostPeerId, { reliable: true });
+          wirePeerDataChannel(conn);
 
-      ws.onerror = () => {
-        try { ws.close(); } catch (_) {}
-      };
-
-      ws.onclose = () => {
-        if (relayWs !== ws) return;
-        relayConnected = false;
-        document.getElementById('statusDot').className = 'status-dot';
-        if (relayHandshakeTimer) { clearInterval(relayHandshakeTimer); relayHandshakeTimer = null; }
-        if (relayPingTimer) { clearInterval(relayPingTimer); relayPingTimer = null; }
-        relayBrokerIdx++;
-        if (gameMode === 'net' && currentRoomCode === code) {
-          setTimeout(() => {
-            if (gameMode === 'net' && currentRoomCode === code) {
-              startRelayConnection(code, isHost);
+          relayConnectTimeout = setTimeout(() => {
+            if (gameMode === 'net' && !opponentConnected) {
+              if (statusEl) {
+                statusEl.innerHTML = `<span style="color:#ff4d4d; font-weight:700;">Could not reach Host ${code}.</span><br><span style="color:#ffd700; font-size:12px;">Make sure Host says "Online!" first, then tap Join again.</span>`;
+              }
             }
-          }, 1500);
+          }, 12000);
         }
-      };
+      });
+
+      peer.on('connection', (incomingConn) => {
+        if (peerInstance !== peer) return;
+        wirePeerDataChannel(incomingConn);
+      });
+
+      peer.on('error', (err) => {
+        if (peerInstance !== peer) return;
+        console.error("PeerJS error:", err);
+        const dot = document.getElementById('statusDot');
+        if (dot) dot.className = 'status-dot';
+
+        if (statusEl) {
+          if (err.type === 'peer-unavailable') {
+            statusEl.innerHTML = `<span style="color:#ff4d4d; font-weight:700;">Room ${code} not found.</span><br><span style="color:#ffd700; font-size:12px;">Check the 4-digit code and confirm Host is open.</span>`;
+          } else if (err.type === 'unavailable-id') {
+            statusEl.innerHTML = `<span style="color:#ff4d4d; font-weight:700;">Room ${code} already in use. Tap Host Game again.</span>`;
+          } else {
+            statusEl.innerHTML = `<span style="color:#ff4d4d; font-weight:700;">Network error (${err.type || 'disconnected'}). Tap Host/Join again.</span>`;
+          }
+        }
+      });
+
+      peer.on('disconnected', () => {
+        if (peerInstance !== peer) return;
+        const dot = document.getElementById('statusDot');
+        if (dot) dot.className = 'status-dot';
+        try { peer.reconnect(); } catch (_) {}
+      });
     }
 
     function handleIncomingRelayMessage(dataStr) {
@@ -3125,6 +3124,7 @@
             opponentName = msg.name;
             opponentConnected = true;
           }
+          if (relayHandshakeTimer) { clearInterval(relayHandshakeTimer); relayHandshakeTimer = null; }
           updateVersusBadge();
           updateMultiplayerButtonsUI();
 
