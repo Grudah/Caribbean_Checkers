@@ -664,18 +664,80 @@
       z-index: 500;
       display: flex;
       flex-direction: column;
-      justify-content: flex-end;
+      justify-content: space-between;
       align-items: center;
-      background-color: #0b0d12;
-      background-image:
-        linear-gradient(180deg, rgba(10, 12, 18, 0.25) 0%, rgba(10, 12, 18, 0.15) 45%, rgba(10, 12, 18, 0.85) 100%),
-        url('cover.gif'),
-        url('cover.jpg');
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
+      background:
+        radial-gradient(circle at 72% 28%, rgba(255, 198, 92, 0.55) 0%, rgba(255, 125, 45, 0.22) 28%, transparent 60%),
+        linear-gradient(180deg, #16324f 0%, #2b6f86 34%, #1f8a8a 56%, #134e4a 76%, #0b0d12 100%);
+      overflow: hidden;
       transition: opacity 0.45s ease, visibility 0.45s ease;
-      padding: max(env(safe-area-inset-top), 24px) 20px max(env(safe-area-inset-bottom), 44px) 20px;
+      padding: max(env(safe-area-inset-top), 28px) 20px max(env(safe-area-inset-bottom), 44px) 20px;
+    }
+
+    #coverMediaLayer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    #coverMediaLayer.loaded {
+      opacity: 1;
+    }
+
+    #coverScrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(
+        180deg,
+        rgba(8, 12, 20, 0.48) 0%,
+        rgba(8, 12, 20, 0.14) 45%,
+        rgba(8, 12, 20, 0.86) 100%
+      );
+      pointer-events: none;
+    }
+
+    .cover-header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      margin-top: clamp(12px, 4vh, 36px);
+    }
+
+    .cover-title {
+      font-size: clamp(32px, 6.2vw, 68px);
+      font-weight: 950;
+      letter-spacing: 2px;
+      line-height: 1.02;
+      color: #ffe27a;
+      text-transform: uppercase;
+      text-shadow:
+        0 3px 0 #7c3f00,
+        0 10px 28px rgba(0, 0, 0, 0.85);
+    }
+
+    .cover-subtitle {
+      font-size: clamp(12px, 2vw, 16px);
+      font-weight: 800;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: rgba(10, 14, 22, 0.65);
+      border: 1px solid rgba(255, 215, 0, 0.45);
+      padding: 6px 16px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
     #coverScreen.hidden {
@@ -685,6 +747,8 @@
     }
 
     .cover-content {
+      position: relative;
+      z-index: 2;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -748,8 +812,13 @@
 
   <!-- Animated Cover / Splash Screen -->
   <div id="coverScreen" role="dialog" aria-label="Draught Caribbean 3D Start Screen">
+    <img id="coverMediaLayer" alt="Draught Caribbean 3D Cover" />
+    <div id="coverScrim"></div>
+    <div class="cover-header">
+      <div class="cover-title">Draught Caribbean 3D</div>
+      <div class="cover-subtitle">10×10 FMJD Championship • Web v6</div>
+    </div>
     <div class="cover-content">
-      <div class="cover-badge">10×10 FMJD Championship • Web v5</div>
       <button id="coverStartBtn" class="cover-start-btn">Start Game</button>
       <div class="cover-sub">Press to Start • Single Player &amp; Multiplayer</div>
     </div>
@@ -804,7 +873,7 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v5)</span></div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v6)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
@@ -2655,19 +2724,7 @@
 
         // Switch turn AFTER piece lands on destination square
         currentTurn = (currentTurn === 'W') ? 'B' : 'W';
-        // Cover / Splash Screen Start Button
-      const coverScreen = document.getElementById('coverScreen');
-      const coverStartBtn = document.getElementById('coverStartBtn');
-      if (coverStartBtn && coverScreen) {
-        coverStartBtn.addEventListener('click', () => {
-          // Unlock Web Audio API on first user gesture (important for iPad Safari)
-          try { sound.init(); sound.playTurnChime(); } catch (_) {}
-          coverScreen.classList.add('hidden');
-          resetIdleHintTimer();
-        });
-      }
-
-      currentLegalMoves = getLegalMoves(boardState, currentTurn);
+        currentLegalMoves = getLegalMoves(boardState, currentTurn);
 
         // Update HUD and flashing turn light to the new player's side
         updateHUD();
@@ -4042,6 +4099,34 @@
             }
             lastTapTime = now;
           }
+        });
+      }
+
+      // Cover / Splash Screen Media Fallback + Start Button
+      const coverScreen = document.getElementById('coverScreen');
+      const coverStartBtn = document.getElementById('coverStartBtn');
+      const coverMediaLayer = document.getElementById('coverMediaLayer');
+      if (coverMediaLayer) {
+        const candidates = ['cover.gif', 'splash.webp', 'cover.jpg', 'cover.png', 'cover.webp'];
+        let idx = 0;
+        const tryNextCover = () => {
+          if (idx >= candidates.length) return;
+          const src = candidates[idx++];
+          const probe = new Image();
+          probe.onload = () => {
+            coverMediaLayer.src = src;
+            coverMediaLayer.classList.add('loaded');
+          };
+          probe.onerror = tryNextCover;
+          probe.src = src;
+        };
+        tryNextCover();
+      }
+      if (coverStartBtn && coverScreen) {
+        coverStartBtn.addEventListener('click', () => {
+          try { sound.init(); sound.playTurnChime(); } catch (_) {}
+          coverScreen.classList.add('hidden');
+          resetIdleHintTimer();
         });
       }
 
