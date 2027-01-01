@@ -712,7 +712,7 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v3)</span></div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v4)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
@@ -774,7 +774,8 @@
         <div class="dropdown-item" data-value="easy">🟢 Easy (~300ms)</div>
         <div class="dropdown-item" data-value="medium">🟡 Medium (~800ms)</div>
         <div class="dropdown-item active" data-value="hard">🔴 Hard (~1.5s)</div>
-        <div class="dropdown-item" data-value="master">🏆 Master (~3.0s)</div>
+        <div class="dropdown-item" data-value="master">🏆 Master (~3.5s)</div>
+        <div class="dropdown-item" data-value="grandmaster">🔥 Grandmaster (~6.0s)</div>
       </div>
     </div>
 
@@ -2700,7 +2701,7 @@
     }
 
     /* ==========================================================================
-       6. AI ENGINE INTEGRATION & NATIVE KOTLIN INTERFACE
+       6. AI ENGINE INTEGRATION & NATIVE KOTLIN INTERFACE (UPGRADED JS SEARCH)
        ========================================================================== */
     let aiDifficulty = 'hard';
 
@@ -2708,14 +2709,16 @@
       easy: 300,
       medium: 800,
       hard: 1500,
-      master: 3000
+      master: 3500,
+      grandmaster: 6000
     };
 
     const AI_DEPTHS = {
-      easy: 2,
-      medium: 4,
-      hard: 5,
-      master: 6
+      easy: 3,
+      medium: 5,
+      hard: 7,
+      master: 9,
+      grandmaster: 11
     };
 
     function boardToFEN(board, turn) {
@@ -2745,7 +2748,211 @@
       }
     };
 
-    // Request move from native Android engine ("AndroidScan") or web JS search
+    const CENTER_SQS = new Set([22, 23, 24, 27, 28, 29]);
+    const MAIN_DIAGONAL_SQS = new Set([5, 10, 14, 19, 23, 28, 32, 37, 41, 46]);
+    const WHITE_BACK_RANK = new Set([46, 47, 48, 49, 50]);
+    const BLACK_BACK_RANK = new Set([1, 2, 3, 4, 5]);
+
+    const TT_MAX_SIZE = 120000;
+    let ttTable = new Map();
+
+    function boardHashKey(board, player, isMaximizing) {
+      let key = (player === 'W' ? 'W' : 'B') + (isMaximizing ? '1' : '0') + '|';
+      for (let sq = 1; sq <= 50; sq++) {
+        const p = board[sq];
+        if (p) key += sq + p + '.';
+      }
+      return key;
+    }
+
+    function moveKey(move) {
+      return move.start + '>' + move.path[move.path.length - 1] + ':' + (move.captured ? move.captured.length : 0);
+    }
+
+    function orderMoves(board, moves, pvKey) {
+      return [...moves].sort((a, b) => {
+        const ka = moveKey(a);
+        const kb = moveKey(b);
+        if (pvKey) {
+          if (ka === pvKey && kb !== pvKey) return -1;
+          if (kb === pvKey && ka !== pvKey) return 1;
+        }
+        const capDiff = (b.captured ? b.captured.length : 0) - (a.captured ? a.captured.length : 0);
+        if (capDiff !== 0) return capDiff;
+        const endA = a.path[a.path.length - 1];
+        const endB = b.path[b.path.length - 1];
+        const centerA = CENTER_SQS.has(endA) ? 1 : 0;
+        const centerB = CENTER_SQS.has(endB) ? 1 : 0;
+        return centerB - centerA;
+      });
+    }
+
+    function evaluateBoardAdvanced(board, perspectivePlayer) {
+      let wScore = 0;
+      let bScore = 0;
+      let wMen = 0, bMen = 0, wKings = 0, bKings = 0;
+
+      for (let sq = 1; sq <= 50; sq++) {
+        const p = board[sq];
+        if (!p) continue;
+
+        const isW = isWhite(p);
+        const king = isKing(p);
+        const coord = sqToCoord(sq);
+
+        let val = king ? 3.6 : 1.0;
+        if (isW) { if (king) wKings++; else wMen++; }
+        else { if (king) bKings++; else bMen++; }
+
+        if (!king) {
+          const rankAdvancement = isW ? (9 - coord.r) : coord.r;
+          val += rankAdvancement * 0.06;
+          // Promotion threat bonus
+          if ((isW && coord.r === 1) || (!isW && coord.r === 8)) val += 0.55;
+        } else {
+          if (MAIN_DIAGONAL_SQS.has(sq)) val += 0.45;
+        }
+
+        if (CENTER_SQS.has(sq)) val += 0.28;
+        if (isW && WHITE_BACK_RANK.has(sq)) val += 0.35;
+        if (!isW && BLACK_BACK_RANK.has(sq)) val += 0.35;
+
+        if (isW) wScore += val;
+        else bScore += val;
+      }
+
+      // Endgame tempo / king-hunting bonus
+      if (wKings + bKings > 0 && wMen + bMen <= 4) {
+        wScore += (wKings - bKings) * 0.6;
+      }
+
+      // Score FROM PERSPECTIVE of perspectivePlayer
+      return (perspectivePlayer === 'W') ? (wScore - bScore) : (bScore - wScore);
+    }
+
+    function alphaBeta(board, depth, alpha, beta, isMaximizing, player, isQuiescence, deadlineMs, state) {
+      if (state && (state.nodes++ & 255) === 0 && performance.now() > deadlineMs) {
+        state.timedOut = true;
+        return { score: evaluateBoardAdvanced(board, 'B'), move: null, completed: false };
+      }
+
+      const tb = tablebase.evaluatePosition(board, player);
+      if (tb.isTablebase) {
+        const tbScore = (player === 'W') ? tb.score : -tb.score;
+        return { score: isMaximizing ? tbScore : -tbScore, move: null, completed: true };
+      }
+
+      const currentMoves = getLegalMoves(board, player);
+      if (currentMoves.length === 0) {
+        return { score: isMaximizing ? -90000 : 90000, move: null, completed: true };
+      }
+
+      const hash = (!isQuiescence) ? boardHashKey(board, player, isMaximizing) : null;
+      let pvKey = null;
+      if (hash && ttTable.has(hash)) {
+        const entry = ttTable.get(hash);
+        pvKey = entry.bestMoveKey;
+        if (entry.depth >= depth) {
+          if (entry.flag === 'EXACT') return { score: entry.score, move: currentMoves.find(m => moveKey(m) === pvKey) || currentMoves[0], completed: true };
+          if (entry.flag === 'LOWER') alpha = Math.max(alpha, entry.score);
+          else if (entry.flag === 'UPPER') beta = Math.min(beta, entry.score);
+          if (alpha >= beta) return { score: entry.score, move: currentMoves.find(m => moveKey(m) === pvKey) || currentMoves[0], completed: true };
+        }
+      }
+
+      if (depth <= 0) {
+        const capturesOnly = getAllCaptures(board, player);
+        if (capturesOnly.length > 0 && !isQuiescence) {
+          return alphaBeta(board, 2, alpha, beta, isMaximizing, player, true, deadlineMs, state);
+        }
+        const evalScore = evaluateBoardAdvanced(board, 'B');
+        return { score: evalScore, move: null, completed: true };
+      }
+
+      const orderedMoves = orderMoves(board, currentMoves, pvKey);
+      let bestMove = orderedMoves[0];
+      const origAlpha = alpha;
+      let completed = true;
+
+      if (isMaximizing) {
+        let maxEval = -99999;
+        for (const move of orderedMoves) {
+          const nextBoard = applyMoveToBoard(board, move).board;
+          const nextPlayer = (player === 'W') ? 'B' : 'W';
+          const evalResult = alphaBeta(nextBoard, depth - 1, alpha, beta, false, nextPlayer, isQuiescence, deadlineMs, state);
+
+          if (!evalResult.completed) {
+            completed = false;
+            break;
+          }
+
+          if (evalResult.score > maxEval) {
+            maxEval = evalResult.score;
+            bestMove = move;
+          }
+          alpha = Math.max(alpha, evalResult.score);
+          if (beta <= alpha) break;
+        }
+
+        if (completed && hash) {
+          let flag = 'EXACT';
+          if (maxEval <= origAlpha) flag = 'UPPER';
+          else if (maxEval >= beta) flag = 'LOWER';
+          if (ttTable.size >= TT_MAX_SIZE) ttTable.clear();
+          ttTable.set(hash, { depth, score: maxEval, flag, bestMoveKey: moveKey(bestMove) });
+        }
+        return { score: maxEval, move: bestMove, completed };
+      } else {
+        let minEval = 99999;
+        for (const move of orderedMoves) {
+          const nextBoard = applyMoveToBoard(board, move).board;
+          const nextPlayer = (player === 'W') ? 'B' : 'W';
+          const evalResult = alphaBeta(nextBoard, depth - 1, alpha, beta, true, nextPlayer, isQuiescence, deadlineMs, state);
+
+          if (!evalResult.completed) {
+            completed = false;
+            break;
+          }
+
+          if (evalResult.score < minEval) {
+            minEval = evalResult.score;
+            bestMove = move;
+          }
+          beta = Math.min(beta, evalResult.score);
+          if (beta <= alpha) break;
+        }
+
+        if (completed && hash) {
+          let flag = 'EXACT';
+          if (minEval <= origAlpha) flag = 'UPPER';
+          else if (minEval >= beta) flag = 'LOWER';
+          if (ttTable.size >= TT_MAX_SIZE) ttTable.clear();
+          ttTable.set(hash, { depth, score: minEval, flag, bestMoveKey: moveKey(bestMove) });
+        }
+        return { score: minEval, move: bestMove, completed };
+      }
+    }
+
+    function computeIterativeDeepeningMove(board, maxDepth, timeMs) {
+      const legalMoves = getLegalMoves(board, 'B');
+      if (legalMoves.length === 0) return null;
+      if (legalMoves.length === 1) return legalMoves[0];
+
+      const deadlineMs = performance.now() + Math.max(250, timeMs);
+      let bestMove = legalMoves[0];
+      const state = { nodes: 0, timedOut: false };
+
+      for (let d = 1; d <= maxDepth; d++) {
+        const res = alphaBeta(board, d, -99999, 99999, true, 'B', false, deadlineMs, state);
+        if (res && res.move && (res.completed || d === 1)) {
+          bestMove = res.move;
+        }
+        if (state.timedOut || performance.now() >= deadlineMs) break;
+      }
+      return bestMove;
+    }
+
+    // Request move from native Android engine ("AndroidScan") or upgraded web JS search
     function requestEngineMove(fen, timeMs) {
       const hasAndroidScan = typeof window.AndroidScan !== 'undefined' && typeof window.AndroidScan.requestMove === 'function';
       const hasAndroidEngine = typeof window.AndroidEngine !== 'undefined' && typeof window.AndroidEngine.requestMove === 'function';
@@ -2757,14 +2964,14 @@
         console.log('[ScanNative IN] requestEngineMove fen=' + fen + ' timeMs=' + timeMs);
         window.AndroidEngine.requestMove(fen, Math.round(timeMs));
       } else {
-        // Web browser mode: run built-in JS Alpha-Beta AI without triggering Android error banner
-        console.log('[WebAI] Computing move (difficulty=' + aiDifficulty + ')');
-        const depth = AI_DEPTHS[aiDifficulty] || 5;
+        const maxDepth = AI_DEPTHS[aiDifficulty] || 7;
+        const budgetMs = SCAN_THINK_TIMES[aiDifficulty] || 1500;
+        console.log('[WebAI-ID] Computing move (difficulty=' + aiDifficulty + ', maxDepth=' + maxDepth + ', budgetMs=' + budgetMs + ')');
         setTimeout(() => {
           if (currentTurn !== 'B') return;
-          const fallbackResult = alphaBeta(boardState, depth, -99999, 99999, true, 'B', false);
-          if (fallbackResult && fallbackResult.move) {
-            executeMove(fallbackResult.move);
+          const chosen = computeIterativeDeepeningMove(boardState, maxDepth, budgetMs);
+          if (chosen) {
+            executeMove(chosen);
           } else if (currentLegalMoves.length > 0) {
             executeMove(currentLegalMoves[0]);
           }
@@ -2808,107 +3015,12 @@
       window.onNativeEngineMove(moveStr);
     }
 
-    const CENTER_SQS = new Set([22, 23, 24, 27, 28, 29]);
-    const MAIN_DIAGONAL_SQS = new Set([5, 10, 14, 19, 23, 28, 32, 37, 41, 46]);
-    const WHITE_BACK_RANK = new Set([46, 47, 48, 49, 50]);
-    const BLACK_BACK_RANK = new Set([1, 2, 3, 4, 5]);
-
-    function evaluateBoardAdvanced(board, perspectivePlayer) {
-      let wScore = 0;
-      let bScore = 0;
-
-      for (let sq = 1; sq <= 50; sq++) {
-        const p = board[sq];
-        if (!p) continue;
-
-        const isW = isWhite(p);
-        const king = isKing(p);
-        const coord = sqToCoord(sq);
-
-        let val = king ? 3.5 : 1.0;
-
-        if (!king) {
-          const rankAdvancement = isW ? (9 - coord.r) : coord.r;
-          val += rankAdvancement * 0.05;
-        } else {
-          if (MAIN_DIAGONAL_SQS.has(sq)) val += 0.40;
-        }
-
-        if (CENTER_SQS.has(sq)) val += 0.25;
-        if (isW && WHITE_BACK_RANK.has(sq)) val += 0.35;
-        if (!isW && BLACK_BACK_RANK.has(sq)) val += 0.35;
-
-        if (isW) wScore += val;
-        else bScore += val;
-      }
-
-      // Score FROM PERSPECTIVE of perspectivePlayer
-      return (perspectivePlayer === 'W') ? (wScore - bScore) : (bScore - wScore);
-    }
-
-    function alphaBeta(board, depth, alpha, beta, isMaximizing, player, isQuiescence) {
-      const tb = tablebase.evaluatePosition(board, player);
-      if (tb.isTablebase) {
-        const tbScore = (player === 'W') ? tb.score : -tb.score;
-        return { score: isMaximizing ? tbScore : -tbScore, move: null };
-      }
-
-      const currentMoves = getLegalMoves(board, player);
-      if (currentMoves.length === 0) {
-        return { score: isMaximizing ? -90000 : 90000, move: null };
-      }
-
-      if (depth <= 0) {
-        const capturesOnly = getAllCaptures(board, player);
-        if (capturesOnly.length > 0 && !isQuiescence) {
-          return alphaBeta(board, 1, alpha, beta, isMaximizing, player, true);
-        }
-        // Evaluate position relative to Black ('B') - the AI!
-        const evalScore = evaluateBoardAdvanced(board, 'B');
-        return { score: evalScore, move: null };
-      }
-
-      let bestMove = currentMoves[0];
-
-      if (isMaximizing) {
-        let maxEval = -99999;
-        for (const move of currentMoves) {
-          const nextBoard = applyMoveToBoard(board, move).board;
-          const nextPlayer = (player === 'W') ? 'B' : 'W';
-          const evalResult = alphaBeta(nextBoard, depth - 1, alpha, beta, false, nextPlayer, isQuiescence);
-
-          if (evalResult.score > maxEval) {
-            maxEval = evalResult.score;
-            bestMove = move;
-          }
-          alpha = Math.max(alpha, evalResult.score);
-          if (beta <= alpha) break;
-        }
-        return { score: maxEval, move: bestMove };
-      } else {
-        let minEval = 99999;
-        for (const move of currentMoves) {
-          const nextBoard = applyMoveToBoard(board, move).board;
-          const nextPlayer = (player === 'W') ? 'B' : 'W';
-          const evalResult = alphaBeta(nextBoard, depth - 1, alpha, beta, true, nextPlayer, isQuiescence);
-
-          if (evalResult.score < minEval) {
-            minEval = evalResult.score;
-            bestMove = move;
-          }
-          beta = Math.min(beta, evalResult.score);
-          if (beta <= alpha) break;
-        }
-        return { score: minEval, move: bestMove };
-      }
-    }
-
     function makeAIMove() {
       if (currentTurn !== 'B') return;
       const moves = currentLegalMoves;
       if (moves.length === 0) return;
 
-      if (aiDifficulty === 'easy' && Math.random() < 0.30) {
+      if (aiDifficulty === 'easy' && Math.random() < 0.25) {
         const randomMove = moves[Math.floor(Math.random() * moves.length)];
         executeMove(randomMove);
         return;
