@@ -733,6 +733,20 @@
       </div>
     </div>
 
+    <!-- 1b. Move Control (Push / Drag vs Tap) Slide-Down Dropdown -->
+    <div class="custom-dropdown">
+      <div class="option-label">Move Control</div>
+      <button id="controlDropdownHeader" class="dropdown-header">
+        <span id="controlDropdownVal">✋ Push / Drag &amp; Tap</span>
+        <span class="dropdown-arrow">▼</span>
+      </button>
+      <div id="controlDropdownOptions" class="dropdown-options">
+        <div class="dropdown-item active" data-value="both">✋ Push / Drag &amp; Tap</div>
+        <div class="dropdown-item" data-value="drag">✋ Push / Drag Only</div>
+        <div class="dropdown-item" data-value="tap">👆 Tap Only</div>
+      </div>
+    </div>
+
     <!-- 2. Board & Piece Theme Slide-Down Dropdown -->
     <div class="custom-dropdown">
       <div class="option-label">Board & Piece Theme</div>
@@ -1295,6 +1309,8 @@
 
     // View Mode & Camera Controls (Default starts in 2D Flat View!)
     let viewMode = '2d';
+    let moveControlMode = 'both'; // 'both' | 'drag' | 'tap'
+    let dragging2DPiece = null;
     let cameraZoom = 1.0;
     let cameraPanZ = 0.0;
     let cameraPanX = 0.0;
@@ -1559,19 +1575,17 @@
         canvas2d.style.zIndex = '2';
         container.appendChild(canvas2d);
         canvas2d.addEventListener('pointerdown', on2DCanvasPointerDown);
+        canvas2d.addEventListener('pointermove', on2DCanvasPointerMove);
+        canvas2d.addEventListener('pointerup', on2DCanvasPointerUp);
+        canvas2d.addEventListener('pointercancel', on2DCanvasPointerCancel);
       }
       return canvas2d;
     }
 
-    function on2DCanvasPointerDown(event) {
-      if (animating) return;
-      if (gameMode === 'net' && currentTurn !== playerColor) return;
-
-      const canvas = document.getElementById('canvas-2d');
-      if (!canvas) return;
+    function get2DSquareAtPoint(canvas, clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
-      const clickX = event.clientX - rect.left;
-      const clickY = event.clientY - rect.top;
+      const x = (clientX - rect.left) * (canvas.width / rect.width);
+      const y = (clientY - rect.top) * (canvas.height / rect.height);
 
       const minDim = Math.min(canvas.width, canvas.height) * 0.98 * cameraZoom;
       const boardSize = minDim;
@@ -1579,20 +1593,113 @@
       const startY = (canvas.height - boardSize) / 2;
       const tileSize = boardSize / 10;
 
-      if (clickX >= startX && clickX < startX + boardSize && clickY >= startY && clickY < startY + boardSize) {
-        let c = Math.floor((clickX - startX) / tileSize);
-        let r = Math.floor((clickY - startY) / tileSize);
-
+      if (x >= startX && x < startX + boardSize && y >= startY && y < startY + boardSize) {
+        let c = Math.floor((x - startX) / tileSize);
+        let r = Math.floor((y - startY) / tileSize);
         if (isFlipped) {
           r = 9 - r;
           c = 9 - c;
         }
+        return { sq: coordToSq(r, c), x, y };
+      }
+      return { sq: 0, x, y };
+    }
 
-        const sq = coordToSq(r, c);
-        if (sq > 0) {
-          handleSquareClick(sq);
+    function on2DCanvasPointerDown(event) {
+      if (animating) return;
+      if (gameMode === 'net' && currentTurn !== playerColor) return;
+      if (event.isPrimary === false) return;
+
+      const canvas = document.getElementById('canvas-2d');
+      if (!canvas) return;
+      const hit = get2DSquareAtPoint(canvas, event.clientX, event.clientY);
+      const sq = hit.sq;
+      if (sq <= 0) return;
+
+      // Check if user is pressing on one of their own movable pieces for Push / Drag
+      const piece = boardState[sq];
+      const isOwnPiece = piece && ((currentTurn === 'W' && isWhite(piece)) || (currentTurn === 'B' && isBlack(piece)));
+      const hasMoves = isOwnPiece && currentLegalMoves.some(m => m.start === sq);
+
+      if (moveControlMode !== 'tap' && hasMoves) {
+        sound.playTick();
+        dragging2DPiece = {
+          pointerId: event.pointerId,
+          sq: sq,
+          piece: piece,
+          startX: hit.x,
+          startY: hit.y,
+          curX: hit.x,
+          curY: hit.y,
+          isDragging: false,
+          hoverSq: sq
+        };
+        try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
+        showMoveIndicators(sq);
+        return;
+      }
+
+      // Otherwise, if Tap is enabled, handle normal tap-to-move
+      if (moveControlMode !== 'drag') {
+        handleSquareClick(sq);
+      }
+    }
+
+    function on2DCanvasPointerMove(event) {
+      if (!dragging2DPiece || event.pointerId !== dragging2DPiece.pointerId) return;
+      const canvas = document.getElementById('canvas-2d');
+      if (!canvas) return;
+
+      const hit = get2DSquareAtPoint(canvas, event.clientX, event.clientY);
+      const dist = Math.hypot(hit.x - dragging2DPiece.startX, hit.y - dragging2DPiece.startY);
+      if (dist > 8) {
+        dragging2DPiece.isDragging = true;
+      }
+      dragging2DPiece.curX = hit.x;
+      dragging2DPiece.curY = hit.y;
+      dragging2DPiece.hoverSq = hit.sq;
+      drawCanvasFallback();
+    }
+
+    function on2DCanvasPointerUp(event) {
+      if (!dragging2DPiece || event.pointerId !== dragging2DPiece.pointerId) return;
+      const canvas = document.getElementById('canvas-2d');
+      if (canvas) {
+        try { canvas.releasePointerCapture(event.pointerId); } catch (_) {}
+      }
+
+      const drag = dragging2DPiece;
+      dragging2DPiece = null;
+
+      if (drag.isDragging) {
+        const dropSq = drag.hoverSq;
+        const chosenMove = currentLegalMoves.find(
+          m => m.start === drag.sq && m.path[m.path.length - 1] === dropSq
+        );
+        if (chosenMove) {
+          // Single-step/single-jump push lands immediately without sliding back
+          const skipAnim = (chosenMove.path.length === 2);
+          executeMove(chosenMove, true, skipAnim);
+          return;
+        }
+        // Invalid drop square: snap back
+        if (moveControlMode === 'drag') {
+          showMoveIndicators(null);
+        } else {
+          drawCanvasFallback();
+        }
+      } else {
+        // Quick tap without dragging
+        if (moveControlMode === 'drag') {
+          showMoveIndicators(null);
         }
       }
+    }
+
+    function on2DCanvasPointerCancel(event) {
+      if (!dragging2DPiece || event.pointerId !== dragging2DPiece.pointerId) return;
+      dragging2DPiece = null;
+      drawCanvasFallback();
     }
 
     function renderBoardState3D() {
@@ -1694,8 +1801,11 @@
             const sq = coordToSq(drawR, drawC);
             let p = boardState[sq];
 
-            // Suppress static drawing of moving piece at fromSq during 2D animation
+            // Suppress static drawing of moving or dragged piece at its origin square
             if (animating2DPiece && sq === animating2DPiece.fromSq) {
+              p = null;
+            }
+            if (dragging2DPiece && dragging2DPiece.isDragging && sq === dragging2DPiece.sq) {
               p = null;
             }
 
@@ -1703,14 +1813,15 @@
             if (selectedSq && currentLegalMoves.some(m => m.start === selectedSq && m.path[m.path.length - 1] === sq)) {
               const cx = x + tileSize * 0.5;
               const cy = y + tileSize * 0.5;
+              const isHoverTarget = dragging2DPiece && dragging2DPiece.isDragging && dragging2DPiece.hoverSq === sq;
 
               ctx.save();
               ctx.beginPath();
-              ctx.arc(cx, cy, tileSize * 0.18, 0, Math.PI * 2);
-              ctx.fillStyle = 'rgba(0, 255, 136, 0.35)';
+              ctx.arc(cx, cy, isHoverTarget ? tileSize * 0.34 : tileSize * 0.18, 0, Math.PI * 2);
+              ctx.fillStyle = isHoverTarget ? 'rgba(255, 215, 0, 0.45)' : 'rgba(0, 255, 136, 0.35)';
               ctx.fill();
-              ctx.lineWidth = 2.5;
-              ctx.strokeStyle = '#00ff88';
+              ctx.lineWidth = isHoverTarget ? 3.5 : 2.5;
+              ctx.strokeStyle = isHoverTarget ? '#ffd700' : '#00ff88';
               ctx.stroke();
               ctx.restore();
             }
@@ -1881,6 +1992,83 @@
 
         ctx.lineWidth = 1.4;
         ctx.strokeStyle = isW ? '#222222' : '#000000';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+        ctx.lineWidth = 1.0;
+        ctx.strokeStyle = isW ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.15)';
+        ctx.stroke();
+
+        if (isKing(p)) {
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx * 0.44, ry * 0.44, 0, 0, Math.PI * 2);
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = '#FFB703';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx * 0.22, ry * 0.22, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFB703';
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Render pushed / dragged 2D piece following finger or cursor ON TOP
+      if (dragging2DPiece && dragging2DPiece.isDragging) {
+        const p = dragging2DPiece.piece;
+        const cx = dragging2DPiece.curX;
+        const cy = dragging2DPiece.curY - tileSize * 0.06;
+        const rx = tileSize * 0.43;
+        const ry = tileSize * 0.22;
+        const discH = tileSize * 0.15;
+        const isW = isWhite(p);
+
+        // Lifted drop shadow
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + discH + 8, rx * 1.04, ry * 1.04, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fill();
+        ctx.restore();
+
+        // 3D Side Edge / Cylinder Body
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + discH, rx, ry, 0, 0, Math.PI);
+        ctx.lineTo(cx - rx, cy);
+        ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true);
+        ctx.lineTo(cx + rx, cy + discH);
+        ctx.closePath();
+
+        if (isW) {
+          const sideGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
+          sideGrad.addColorStop(0.0, '#C5C5C5');
+          sideGrad.addColorStop(0.35, '#E8E8E8');
+          sideGrad.addColorStop(1.0, '#AEAEAE');
+          ctx.fillStyle = sideGrad;
+        } else {
+          const sideGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
+          sideGrad.addColorStop(0.0, '#0A0A0A');
+          sideGrad.addColorStop(0.35, '#262626');
+          sideGrad.addColorStop(1.0, '#050505');
+          ctx.fillStyle = sideGrad;
+        }
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#ffd700';
+        ctx.stroke();
+        ctx.restore();
+
+        // Top Ellipse Disc Surface
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = isW ? '#FFFFFF' : '#111111';
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#ffd700';
         ctx.stroke();
 
         ctx.beginPath();
@@ -2151,7 +2339,7 @@
       }
     }
 
-    function executeMove(move, isLocal = true) {
+    function executeMove(move, isLocal = true, skipAnim = false) {
       if (!move || !move.start) {
         checkGameOver();
         return;
@@ -2159,11 +2347,7 @@
       selectedSq = null;
       clearIndicators();
 
-      // Lock input during animation
-      animating = true;
-
-      // Animate piece movement FIRST before finalizing board state & updating turn LEDs
-      animatePieceMove(move, () => {
+      const finishMove = () => {
         const result = applyMoveToBoard(boardState, move);
         boardState = result.board;
 
@@ -2191,7 +2375,18 @@
         if (gameMode === 'ai' && currentTurn === 'B') {
           setTimeout(makeAIMove, 150);
         }
-      });
+      };
+
+      if (skipAnim) {
+        const isCapture = move.captured && move.captured.length > 0;
+        if (isCapture) sound.playCapture();
+        else sound.playMove();
+        finishMove();
+      } else {
+        // Lock input during animation
+        animating = true;
+        animatePieceMove(move, finishMove);
+      }
     }
 
     function checkGameOver() {
@@ -3113,6 +3308,11 @@
 
       // Setup custom slide-down dropdowns
       setupCustomDropdown('viewDropdownHeader', 'viewDropdownOptions', 'viewDropdownVal', (val) => setViewMode(val));
+      setupCustomDropdown('controlDropdownHeader', 'controlDropdownOptions', 'controlDropdownVal', (val) => {
+        moveControlMode = val;
+        dragging2DPiece = null;
+        showMoveIndicators(null);
+      });
       setupCustomDropdown('themeDropdownHeader', 'themeDropdownOptions', 'themeDropdownVal', (val) => setTheme(val));
       setupCustomDropdown('diffDropdownHeader', 'diffDropdownOptions', 'diffDropdownVal', (val) => setAIDifficulty(val));
 
