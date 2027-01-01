@@ -1311,6 +1311,7 @@
     let viewMode = '2d';
     let moveControlMode = 'both'; // 'both' | 'drag' | 'tap'
     let dragging2DPiece = null;
+    let dragging3DPiece = null;
     let cameraZoom = 1.0;
     let cameraPanZ = 0.0;
     let cameraPanX = 0.0;
@@ -1369,6 +1370,9 @@
           buildBoard3D();
 
           renderer.domElement.addEventListener('pointerdown', onBoardPointerDown);
+          renderer.domElement.addEventListener('pointermove', onBoardPointerMove);
+          renderer.domElement.addEventListener('pointerup', onBoardPointerUp);
+          renderer.domElement.addEventListener('pointercancel', onBoardPointerCancel);
         }
       } catch (err) {
         console.warn("Three.js WebGL init error, falling back to 2D canvas:", err);
@@ -2289,29 +2293,126 @@
       requestAnimationFrame(expand);
     }
 
+    function get3DBoardHit(event) {
+      if (typeof THREE === 'undefined' || !renderer || !renderer.domElement || !camera || !boardGroup) {
+        return { sq: 0, worldPoint: null };
+      }
+      const rect = renderer.domElement.getBoundingClientRect();
+      const mouse = new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      );
+
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(mouse, camera);
+
+      let sq = 0;
+      const intersects = raycaster.intersectObjects(boardGroup.children);
+      for (const hit of intersects) {
+        if (hit.object.userData && hit.object.userData.sq) {
+          sq = hit.object.userData.sq;
+          break;
+        }
+      }
+
+      const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.1);
+      const worldPoint = new THREE.Vector3();
+      const hasPoint = raycaster.ray.intersectPlane(boardPlane, worldPoint);
+
+      return { sq, worldPoint: hasPoint ? worldPoint : null };
+    }
+
     function onBoardPointerDown(event) {
       if (animating) return;
       if (gameMode === 'net' && currentTurn !== playerColor) return;
+      if (event.isPrimary === false) return;
 
-      if (typeof THREE !== 'undefined' && renderer && renderer.domElement) {
-        const rect = renderer.domElement.getBoundingClientRect();
-        const mouse = new THREE.Vector2(
-          ((event.clientX - rect.left) / rect.width) * 2 - 1,
-          -((event.clientY - rect.top) / rect.height) * 2 + 1
+      const hit = get3DBoardHit(event);
+      const sq = hit.sq;
+      if (sq <= 0) return;
+
+      const piece = boardState[sq];
+      const isOwnPiece = piece && ((currentTurn === 'W' && isWhite(piece)) || (currentTurn === 'B' && isBlack(piece)));
+      const hasMoves = isOwnPiece && currentLegalMoves.some(m => m.start === sq);
+
+      if (moveControlMode !== 'tap' && hasMoves && pieceMeshes[sq] && squareWorldPos[sq]) {
+        sound.playTick();
+        dragging3DPiece = {
+          pointerId: event.pointerId,
+          sq: sq,
+          mesh: pieceMeshes[sq],
+          origPos: squareWorldPos[sq].clone(),
+          startX: event.clientX,
+          startY: event.clientY,
+          isDragging: false,
+          hoverSq: sq
+        };
+        try { renderer.domElement.setPointerCapture(event.pointerId); } catch (_) {}
+        showMoveIndicators(sq);
+        return;
+      }
+
+      if (moveControlMode !== 'drag') {
+        handleSquareClick(sq);
+      }
+    }
+
+    function onBoardPointerMove(event) {
+      if (!dragging3DPiece || event.pointerId !== dragging3DPiece.pointerId) return;
+
+      const dist = Math.hypot(event.clientX - dragging3DPiece.startX, event.clientY - dragging3DPiece.startY);
+      if (dist > 8) {
+        dragging3DPiece.isDragging = true;
+      }
+
+      if (dragging3DPiece.isDragging) {
+        const hit = get3DBoardHit(event);
+        if (hit.worldPoint) {
+          const clampedX = Math.max(-5.2, Math.min(5.2, hit.worldPoint.x));
+          const clampedZ = Math.max(-5.2, Math.min(5.2, hit.worldPoint.z));
+          dragging3DPiece.mesh.position.set(clampedX, 0.35, clampedZ);
+        }
+        dragging3DPiece.hoverSq = hit.sq;
+      }
+    }
+
+    function onBoardPointerUp(event) {
+      if (!dragging3DPiece || event.pointerId !== dragging3DPiece.pointerId) return;
+      if (renderer && renderer.domElement) {
+        try { renderer.domElement.releasePointerCapture(event.pointerId); } catch (_) {}
+      }
+
+      const drag = dragging3DPiece;
+      dragging3DPiece = null;
+
+      if (drag.isDragging) {
+        const chosenMove = currentLegalMoves.find(
+          m => m.start === drag.sq && m.path[m.path.length - 1] === drag.hoverSq
         );
-
-        const raycaster = new THREE.Raycaster();
-        raycaster.setFromCamera(mouse, camera);
-
-        const intersects = raycaster.intersectObjects(boardGroup.children);
-        for (const hit of intersects) {
-          const sq = hit.object.userData.sq;
-          if (sq) {
-            handleSquareClick(sq);
-            break;
+        if (chosenMove) {
+          const skipAnim = (chosenMove.path.length === 2);
+          if (!skipAnim) {
+            drag.mesh.position.copy(drag.origPos);
           }
+          executeMove(chosenMove, true, skipAnim);
+          return;
+        }
+        // Invalid drop square: snap piece back to its origin square
+        drag.mesh.position.copy(drag.origPos);
+        if (moveControlMode === 'drag') {
+          showMoveIndicators(null);
+        }
+      } else {
+        if (moveControlMode === 'drag') {
+          showMoveIndicators(null);
         }
       }
+    }
+
+    function onBoardPointerCancel(event) {
+      if (!dragging3DPiece || event.pointerId !== dragging3DPiece.pointerId) return;
+      dragging3DPiece.mesh.position.copy(dragging3DPiece.origPos);
+      dragging3DPiece = null;
     }
 
     function handleSquareClick(sq) {
@@ -3311,6 +3412,10 @@
       setupCustomDropdown('controlDropdownHeader', 'controlDropdownOptions', 'controlDropdownVal', (val) => {
         moveControlMode = val;
         dragging2DPiece = null;
+        if (dragging3DPiece) {
+          dragging3DPiece.mesh.position.copy(dragging3DPiece.origPos);
+          dragging3DPiece = null;
+        }
         showMoveIndicators(null);
       });
       setupCustomDropdown('themeDropdownHeader', 'themeDropdownOptions', 'themeDropdownVal', (val) => setTheme(val));
