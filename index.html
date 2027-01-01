@@ -712,7 +712,7 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v2)</span></div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v3)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
@@ -846,7 +846,19 @@
     </div>
   </div>
 
-  <audio id="remoteAudio" autoplay></audio>
+  <audio id="remoteAudio" autoplay playsinline></audio>
+
+  <!-- Multiplayer Name Popup Modal -->
+  <div id="nameModalOverlay" style="position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); z-index:200; display:none; justify-content:center; align-items:center; padding:20px;">
+    <div style="width:min(340px, 92vw); background:rgba(16,22,34,0.98); border:1.5px solid rgba(255,215,0,0.55); border-radius:20px; padding:20px; display:flex; flex-direction:column; gap:14px; box-shadow:0 16px 48px rgba(0,0,0,0.85);">
+      <div id="nameModalTitle" style="font-size:16px; font-weight:800; color:#ffd700; text-align:center;">👤 Enter Your Player Name</div>
+      <input id="nameModalInput" class="input-field" placeholder="Your Name" maxlength="20" style="text-align:center; font-weight:700;" />
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <button id="nameModalCancelBtn" class="action-btn">Cancel</button>
+        <button id="nameModalConfirmBtn" class="action-btn active" style="font-weight:800;">Continue</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     /* ==========================================================================
@@ -1313,6 +1325,10 @@
     let moveControlMode = 'both'; // 'both' | 'drag' | 'tap'
     let dragging2DPiece = null;
     let dragging3DPiece = null;
+    let hintFlashSqs = new Set();
+    let hintFlashUntil = 0;
+    let idleHintTimer = null;
+    let hintGroup = null;
     let cameraZoom = 1.0;
     let cameraPanZ = 0.0;
     let cameraPanX = 0.0;
@@ -1367,6 +1383,8 @@
           scene.add(piecesGroup);
           scene.add(indicatorsGroup);
           scene.add(animationGroup);
+          hintGroup = new THREE.Group();
+          scene.add(hintGroup);
 
           buildBoard3D();
 
@@ -1848,6 +1866,20 @@
               ctx.fill();
               ctx.restore();
 
+              // Flashing alert halo when player doesn't see where to play
+              if (hintFlashUntil > performance.now() && hintFlashSqs.has(sq)) {
+                const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.016);
+                ctx.save();
+                ctx.beginPath();
+                ctx.ellipse(cx, cy + discH * 0.5, rx * (1.10 + pulse * 0.14), ry * (1.25 + pulse * 0.18), 0, 0, Math.PI * 2);
+                ctx.strokeStyle = pulse > 0.5 ? '#00ffff' : '#ffd700';
+                ctx.lineWidth = 3.0 + pulse * 2.5;
+                ctx.shadowColor = pulse > 0.5 ? 'rgba(0, 255, 255, 0.95)' : 'rgba(255, 215, 0, 0.95)';
+                ctx.shadowBlur = 14 + pulse * 10;
+                ctx.stroke();
+                ctx.restore();
+              }
+
               // Selection glow
               if (selectedSq === sq) {
                 ctx.save();
@@ -2095,6 +2127,71 @@
           ctx.fill();
         }
         ctx.restore();
+      }
+    }
+
+    function clearHintFlash() {
+      hintFlashSqs.clear();
+      hintFlashUntil = 0;
+      if (hintGroup && typeof THREE !== 'undefined') {
+        while (hintGroup.children.length > 0) {
+          hintGroup.remove(hintGroup.children[0]);
+        }
+      }
+    }
+
+    function isHumanTurnNow() {
+      if (currentLegalMoves.length === 0) return false;
+      if (gameMode === 'ai') return currentTurn === 'W';
+      if (gameMode === 'net') return currentTurn === playerColor;
+      return true;
+    }
+
+    function triggerMovablePieceFlash(durationMs = 2800) {
+      if (!isHumanTurnNow() || animating) return;
+      const movable = new Set(currentLegalMoves.map(m => m.start));
+      if (movable.size === 0) return;
+
+      hintFlashSqs = movable;
+      hintFlashUntil = performance.now() + durationMs;
+
+      // Rebuild 3D hint rings if in 3D mode
+      if (hintGroup && typeof THREE !== 'undefined') {
+        while (hintGroup.children.length > 0) {
+          hintGroup.remove(hintGroup.children[0]);
+        }
+        hintFlashSqs.forEach(sq => {
+          const pos = squareWorldPos[sq];
+          if (pos) {
+            const ringGeo = new THREE.RingGeometry(0.43, 0.54, 32);
+            const ringMat = new THREE.MeshBasicMaterial({
+              color: 0x00ffff,
+              transparent: true,
+              opacity: 0.95,
+              side: THREE.DoubleSide
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.set(pos.x, pos.y + 0.035, pos.z);
+            hintGroup.add(ring);
+          }
+        });
+      }
+
+      if (viewMode === '2d') drawCanvasFallback();
+    }
+
+    function resetIdleHintTimer() {
+      if (idleHintTimer) {
+        clearTimeout(idleHintTimer);
+        idleHintTimer = null;
+      }
+      if (isHumanTurnNow()) {
+        idleHintTimer = setTimeout(() => {
+          if (isHumanTurnNow() && !animating && !selectedSq) {
+            triggerMovablePieceFlash(4000);
+          }
+        }, 8000);
       }
     }
 
@@ -2432,12 +2529,17 @@
       if (piece && ((currentTurn === 'W' && isWhite(piece)) || (currentTurn === 'B' && isBlack(piece)))) {
         const hasMoves = currentLegalMoves.some(m => m.start === sq);
         if (hasMoves) {
+          clearHintFlash();
           showMoveIndicators(sq);
         } else {
           showMoveIndicators(null);
+          triggerMovablePieceFlash(2800);
         }
       } else {
         showMoveIndicators(null);
+        if (isHumanTurnNow()) {
+          triggerMovablePieceFlash(2400);
+        }
       }
     }
 
@@ -2448,6 +2550,7 @@
       }
       selectedSq = null;
       clearIndicators();
+      clearHintFlash();
 
       const finishMove = () => {
         const result = applyMoveToBoard(boardState, move);
@@ -2552,6 +2655,7 @@
           sound.playTurnChime();
         }
         lastTurn = currentTurn;
+        resetIdleHintTimer();
       }
     }
 
@@ -2570,6 +2674,22 @@
         if (viewMode === '2d') {
           drawCanvasFallback();
         } else if (typeof THREE !== 'undefined' && renderer && scene && camera) {
+          if (hintGroup && hintGroup.children.length > 0) {
+            const now = performance.now();
+            if (now > hintFlashUntil) {
+              clearHintFlash();
+            } else {
+              const pulse = 0.5 + 0.5 * Math.sin(now * 0.016);
+              const s = 1.0 + pulse * 0.16;
+              hintGroup.children.forEach(ring => {
+                ring.scale.set(s, s, 1);
+                if (ring.material) {
+                  ring.material.opacity = 0.35 + pulse * 0.65;
+                  ring.material.color.setHex(pulse > 0.5 ? 0x00ffff : 0xffd700);
+                }
+              });
+            }
+          }
           renderer.render(scene, camera);
         } else {
           drawCanvasFallback();
@@ -2808,6 +2928,8 @@
     let currentRoomCode = "";
     let peerInstance = null;
     let peerConn = null;
+    let activeMediaCall = null;
+    let incomingMediaCall = null;
     let relayConnectTimeout = null;
     const myClientId = "dc_web_" + Math.random().toString(36).slice(2, 10);
     let relayConnected = false;
@@ -2939,6 +3061,8 @@
     function cleanupPeerConnection() {
       if (relayHandshakeTimer) { clearInterval(relayHandshakeTimer); relayHandshakeTimer = null; }
       if (relayConnectTimeout) { clearTimeout(relayConnectTimeout); relayConnectTimeout = null; }
+      if (activeMediaCall) { try { activeMediaCall.close(); } catch (_) {} activeMediaCall = null; }
+      if (incomingMediaCall) { try { incomingMediaCall.close(); } catch (_) {} incomingMediaCall = null; }
       if (peerConn) { try { peerConn.close(); } catch (_) {} peerConn = null; }
       if (peerInstance) { try { peerInstance.destroy(); } catch (_) {} peerInstance = null; }
       relayConnected = false;
@@ -3089,6 +3213,27 @@
         wirePeerDataChannel(incomingConn);
       });
 
+      peer.on('call', (call) => {
+        if (peerInstance !== peer) return;
+        if (incomingMediaCall) {
+          try { incomingMediaCall.close(); } catch (_) {}
+        }
+        incomingMediaCall = call;
+        call.answer(); // Receive-only answer (no mic needed on listener side)
+        call.on('stream', (remoteStream) => {
+          const remoteAudio = document.getElementById('remoteAudio');
+          if (remoteAudio) {
+            remoteAudio.srcObject = remoteStream;
+            remoteAudio.volume = 1.0;
+            remoteAudio.muted = false;
+            remoteAudio.play().catch(err => console.warn("Remote audio autoplay blocked:", err));
+          }
+        });
+        call.on('close', () => {
+          if (incomingMediaCall === call) incomingMediaCall = null;
+        });
+      });
+
       peer.on('error', (err) => {
         if (peerInstance !== peer) return;
         console.error("PeerJS error:", err);
@@ -3194,20 +3339,55 @@
       }
     }
 
-    async function startPTT() {
+    let pttActive = false;
+
+    async function startPTT(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (pttActive) return;
+      pttActive = true;
+
+      // Unlock remoteAudio on user gesture for iPadOS Safari
+      const remoteAudio = document.getElementById('remoteAudio');
+      if (remoteAudio && remoteAudio.paused) {
+        remoteAudio.play().catch(() => {});
+      }
+
+      if (gameMode !== 'net' || !peerInstance || !peerConn || !peerConn.open) {
+        pttActive = false;
+        showGameStatus('🎙️ Connect to Multiplayer first to use Talk');
+        return;
+      }
+
       try {
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        if (!pttActive) {
+          // User released button before mic permission resolved
+          micStream.getTracks().forEach(t => t.stop());
+          micStream = null;
+          return;
+        }
         audioTrack = micStream.getAudioTracks()[0];
         if (audioTrack) {
           audioTrack.enabled = true;
-          document.getElementById('pttBtn').classList.add('active');
+          const pttBtn = document.getElementById('pttBtn');
+          if (pttBtn) pttBtn.classList.add('active');
+          activeMediaCall = peerInstance.call(peerConn.peer, micStream);
         }
-      } catch (e) {
-        console.error("PTT Mic error", e);
+      } catch (err) {
+        pttActive = false;
+        console.error("PTT Mic error", err);
+        showGameStatus('🎙️ Microphone permission denied');
       }
     }
 
     function stopPTT() {
+      pttActive = false;
+      if (activeMediaCall) {
+        try { activeMediaCall.close(); } catch (_) {}
+        activeMediaCall = null;
+      }
       if (audioTrack) {
         audioTrack.enabled = false;
         audioTrack.stop();
@@ -3217,7 +3397,8 @@
         micStream.getTracks().forEach(t => t.stop());
         micStream = null;
       }
-      document.getElementById('pttBtn').classList.remove('active');
+      const pttBtn = document.getElementById('pttBtn');
+      if (pttBtn) pttBtn.classList.remove('active');
     }
 
     /* ==========================================================================
@@ -3484,14 +3665,60 @@
         startMultiplayerGame(true);
       });
 
-      // Host Game (Create Room)
+      // Helper to open the Player Name popup before Hosting or Joining
+      function openPlayerNameModal(titleText, confirmText, onConfirm) {
+        const overlay = document.getElementById('nameModalOverlay');
+        const titleEl = document.getElementById('nameModalTitle');
+        const inputEl = document.getElementById('nameModalInput');
+        const cancelBtn = document.getElementById('nameModalCancelBtn');
+        const confirmBtn = document.getElementById('nameModalConfirmBtn');
+        const sidebarInput = document.getElementById('playerNameInput');
+
+        if (!overlay || !inputEl || !confirmBtn || !cancelBtn) {
+          onConfirm();
+          return;
+        }
+
+        const currentVal = (sidebarInput && sidebarInput.value.trim()) ? sidebarInput.value.trim() : myPlayerName;
+        if (titleEl) titleEl.innerText = titleText;
+        confirmBtn.innerText = confirmText;
+        inputEl.value = currentVal === 'Player 1' ? '' : currentVal;
+        overlay.style.display = 'flex';
+        setTimeout(() => inputEl.focus(), 60);
+
+        const closeModal = () => {
+          overlay.style.display = 'none';
+          inputEl.onkeydown = null;
+        };
+
+        const submitName = () => {
+          const entered = inputEl.value.trim() || 'Player 1';
+          myPlayerName = entered;
+          if (sidebarInput) sidebarInput.value = entered;
+          updateVersusBadge();
+          closeModal();
+          onConfirm();
+        };
+
+        cancelBtn.onclick = closeModal;
+        confirmBtn.onclick = submitName;
+        inputEl.onkeydown = (ev) => {
+          if (ev.key === 'Enter') submitName();
+          else if (ev.key === 'Escape') closeModal();
+        };
+      }
+
+      // Host Game (Create Room) — prompts for player name first
       bindClick('createRoomBtn', () => {
-        gameMode = 'net';
-        playerColor = 'W';
-        const code = Math.floor(1000 + Math.random() * 9000).toString();
-        startRelayConnection(code, true);
+        openPlayerNameModal('👤 Enter Your Name to Host', 'Host Room', () => {
+          gameMode = 'net';
+          playerColor = 'W';
+          const code = Math.floor(1000 + Math.random() * 9000).toString();
+          startRelayConnection(code, true);
+        });
       });
 
+      // Join Room — prompts for player name first
       bindClick('joinRoomBtn', () => {
         const codeInput = document.getElementById('roomCodeInput');
         const code = codeInput ? codeInput.value.trim().toUpperCase() : '';
@@ -3500,9 +3727,11 @@
           if (statusEl) statusEl.innerHTML = '<span style="color:#ff4d4d; font-weight:700;">Please enter a room code!</span>';
           return;
         }
-        gameMode = 'net';
-        playerColor = 'B';
-        startRelayConnection(code, false);
+        openPlayerNameModal('👤 Enter Your Name to Join', 'Join Room', () => {
+          gameMode = 'net';
+          playerColor = 'B';
+          startRelayConnection(code, false);
+        });
       });
 
       // Exit Multiplayer & Return to AI
