@@ -70,83 +70,63 @@
       position: fixed;
       inset: 0;
       overflow: hidden;
-      background-color: #1b6b73;
+      background-color: #3b2314;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #ffffff;
     }
 
-    /* Calm, Clearly Visible Caribbean Tropical Backdrop (Non-Distracting) */
-    #tropicalBg {
+    /* Realistic Warm Wooden Table Surface Backdrop */
+    #woodTableBg {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
-      background:
-        radial-gradient(ellipse at 50% 34%, rgba(255, 224, 168, 0.32) 0%, rgba(255, 180, 115, 0.12) 34%, transparent 65%),
-        linear-gradient(180deg,
-          #1f6f8b 0%,
-          #2c92a8 22%,
-          #4eb3be 40%,
-          #2a9d98 56%,
-          #1b7a7c 74%,
-          #c9b18a 89%,
-          #9e835c 100%);
+      background-color: #4a2c18;
+      background-image:
+        /* Warm overhead table lamp glow & gentle corner vignette */
+        radial-gradient(ellipse at 50% 48%, rgba(255, 224, 178, 0.18) 0%, rgba(56, 30, 14, 0.12) 55%, rgba(18, 9, 4, 0.62) 100%),
+        /* Horizontal wooden table plank seams */
+        repeating-linear-gradient(
+          180deg,
+          transparent 0px,
+          transparent 118px,
+          rgba(22, 10, 4, 0.58) 118px,
+          rgba(22, 10, 4, 0.58) 120px,
+          rgba(255, 210, 160, 0.08) 120px,
+          rgba(255, 210, 160, 0.08) 122px
+        ),
+        /* Fine natural wood grain striations */
+        repeating-linear-gradient(
+          180deg,
+          rgba(255, 210, 160, 0.03) 0px,
+          rgba(255, 210, 160, 0.03) 2px,
+          rgba(35, 16, 6, 0.06) 2px,
+          rgba(35, 16, 6, 0.06) 5px,
+          transparent 5px,
+          transparent 9px
+        ),
+        /* Plank tonal variation across the tabletop */
+        linear-gradient(
+          180deg,
+          #5c371e 0%,
+          #4f2e18 16%,
+          #663e23 32%,
+          #53311a 48%,
+          #613a20 64%,
+          #4c2c17 80%,
+          #5a351d 100%
+        );
     }
 
-    /* Soft atmospheric haze so the board stays high-contrast and never competes */
-    #tropicalBg::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(circle at 50% 50%, rgba(10, 26, 34, 0.22) 0%, rgba(8, 22, 30, 0.36) 100%);
-      pointer-events: none;
-    }
-
-    .tropical-horizon {
+    .wood-grain-svg {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      opacity: 0.55;
+      opacity: 0.34;
+      mix-blend-mode: multiply;
       pointer-events: none;
-    }
-
-    .palm-silhouette {
-      position: absolute;
-      width: clamp(220px, 34vw, 440px);
-      height: auto;
-      opacity: 0.52;
-      filter: blur(0.6px);
-      pointer-events: none;
-    }
-
-    .palm-silhouette.left {
-      top: -10px;
-      left: -20px;
-    }
-
-    .palm-silhouette.right {
-      top: -10px;
-      right: -20px;
-      transform: scaleX(-1);
-    }
-
-    .palm-silhouette.bottom-left {
-      bottom: -24px;
-      left: -26px;
-      width: clamp(180px, 26vw, 320px);
-      opacity: 0.38;
-      transform: scaleY(-1);
-    }
-
-    .palm-silhouette.bottom-right {
-      bottom: -24px;
-      right: -26px;
-      width: clamp(180px, 26vw, 320px);
-      opacity: 0.38;
-      transform: scale(-1, -1);
     }
 
     #canvas-container {
@@ -916,47 +896,24 @@
     <img id="coverMediaLayer" alt="Draught Caribbean 3D Animated Cover" />
     <div class="cover-content">
       <button id="coverStartBtn" class="cover-start-btn">Start Game</button>
-      <div class="cover-sub">Web v11 • Tap Anywhere to Play</div>
+      <div class="cover-sub">Web v12 • Tap Anywhere to Play</div>
     </div>
   </div>
 
-  <!-- Calm Caribbean Tropical Backdrop -->
-  <div id="tropicalBg" aria-hidden="true">
-    <svg class="tropical-horizon" viewBox="0 0 1200 800" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Soft distant Caribbean island hills on horizon -->
-      <path d="M0 370 Q120 325 260 355 Q380 375 510 368 L510 410 L0 410 Z" fill="#1b6b73" opacity="0.55"/>
-      <path d="M740 372 Q910 322 1060 350 Q1140 362 1200 348 L1200 410 L740 410 Z" fill="#1b6b73" opacity="0.50"/>
-      <!-- Gentle turquoise ocean wave bands -->
-      <path d="M0 440 Q300 425 600 442 T1200 438 L1200 480 L0 480 Z" fill="#5fd0cf" opacity="0.16"/>
-      <path d="M0 535 Q320 518 640 536 T1200 530 L1200 570 L0 570 Z" fill="#7be0dc" opacity="0.14"/>
-      <!-- Soft shoreline foam curve -->
-      <path d="M0 685 Q300 662 600 682 T1200 676 L1200 712 L0 712 Z" fill="#f7ead2" opacity="0.22"/>
-    </svg>
-    <svg class="palm-silhouette left" viewBox="0 0 360 280" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M-12 275 C14 185 48 118 102 68 C62 76 26 92 -12 120 Z" fill="#0d3b38"/>
-      <path d="M98 70 C150 42 222 36 296 64 C236 64 168 76 112 90 Z" fill="#114942"/>
-      <path d="M100 66 C154 16 232 2 314 14 C248 26 178 48 118 80 Z" fill="#14564d"/>
-      <path d="M98 74 C138 90 190 122 238 170 C182 142 134 114 96 96 Z" fill="#0e423d"/>
-      <path d="M94 70 C76 28 44 6 -8 -8 C30 16 60 44 78 80 Z" fill="#14564d"/>
-      <path d="M90 78 C42 106 12 148 -10 206 C18 160 54 124 94 96 Z" fill="#0c3633"/>
-    </svg>
-    <svg class="palm-silhouette right" viewBox="0 0 360 280" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M-12 275 C14 185 48 118 102 68 C62 76 26 92 -12 120 Z" fill="#0d3b38"/>
-      <path d="M98 70 C150 42 222 36 296 64 C236 64 168 76 112 90 Z" fill="#114942"/>
-      <path d="M100 66 C154 16 232 2 314 14 C248 26 178 48 118 80 Z" fill="#14564d"/>
-      <path d="M98 74 C138 90 190 122 238 170 C182 142 134 114 96 96 Z" fill="#0e423d"/>
-      <path d="M94 70 C76 28 44 6 -8 -8 C30 16 60 44 78 80 Z" fill="#14564d"/>
-      <path d="M90 78 C42 106 12 148 -10 206 C18 160 54 124 94 96 Z" fill="#0c3633"/>
-    </svg>
-    <svg class="palm-silhouette bottom-left" viewBox="0 0 360 280" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M98 70 C150 42 222 36 296 64 C236 64 168 76 112 90 Z" fill="#0e423d"/>
-      <path d="M100 66 C154 16 232 2 314 14 C248 26 178 48 118 80 Z" fill="#14564d"/>
-      <path d="M98 74 C138 90 190 122 238 170 C182 142 134 114 96 96 Z" fill="#0c3633"/>
-    </svg>
-    <svg class="palm-silhouette bottom-right" viewBox="0 0 360 280" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M98 70 C150 42 222 36 296 64 C236 64 168 76 112 90 Z" fill="#0e423d"/>
-      <path d="M100 66 C154 16 232 2 314 14 C248 26 178 48 118 80 Z" fill="#14564d"/>
-      <path d="M98 74 C138 90 190 122 238 170 C182 142 134 114 96 96 Z" fill="#0c3633"/>
+  <!-- Warm Wooden Table Surface Backdrop -->
+  <div id="woodTableBg" aria-hidden="true">
+    <svg class="wood-grain-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" preserveAspectRatio="none">
+      <defs>
+        <filter id="woodGrainFilter" x="0%" y="0%" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.008 0.085" numOctaves="4" seed="7" result="noise"/>
+          <feColorMatrix type="matrix" values="
+            0.35 0    0    0 0.14
+            0    0.22 0    0 0.07
+            0    0    0.12 0 0.03
+            0    0    0    1 0" in="noise" result="coloredNoise"/>
+        </filter>
+      </defs>
+      <rect width="100%" height="100%" filter="url(#woodGrainFilter)"/>
     </svg>
   </div>
 
@@ -1021,7 +978,7 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v11)</span></div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v12)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
