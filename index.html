@@ -767,6 +767,51 @@
       gap: 8px;
     }
 
+    /* Grandstand Multi-Capture Broadcast Banner */
+    #grandstandBanner {
+      position: fixed;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-18px) scale(0.92);
+      z-index: 65;
+      pointer-events: none;
+      opacity: 0;
+      padding: 10px 26px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(20, 14, 6, 0.94) 0%, rgba(52, 34, 6, 0.94) 100%);
+      border: 2px solid #ffd700;
+      box-shadow: 0 8px 34px rgba(255, 191, 0, 0.55), inset 0 1px 6px rgba(255, 255, 255, 0.35);
+      text-align: center;
+      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    #grandstandBanner.active {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .grandstand-title {
+      font-size: clamp(14px, 2.5vw, 18px);
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #ffd700;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      white-space: nowrap;
+    }
+
+    .grandstand-sub {
+      font-size: clamp(11px, 1.8vw, 13px);
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: #00ff88;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
     #gameStatusOverlay {
       position: absolute;
       top: 50%;
@@ -880,7 +925,7 @@
     <img id="coverBgBlur" alt="" aria-hidden="true" />
     <img id="coverMediaLayer" alt="Draught Caribbean 3D Animated Cover" />
     <div class="cover-content">
-      <div class="cover-sub">Web v15 • Tap Anywhere to Play</div>
+      <div class="cover-sub">Web v16 • Tap Anywhere to Play</div>
     </div>
   </div>
 
@@ -909,10 +954,16 @@
   <!-- Top LED Light Strip (AI / Opponent Back Edge) -->
   <div id="topLedStrip" class="led-strip top-led inactive"></div>
 
+  <!-- Grandstand Multi-Capture Broadcast Banner -->
+  <div id="grandstandBanner" aria-live="polite">
+    <div id="grandstandTitle" class="grandstand-title">🏆 GRANDSTAND CAPTURE!</div>
+    <div id="grandstandSub" class="grandstand-sub">TRACKING MULTI-CAPTURE</div>
+  </div>
+
   <!-- Top-Center 2D / 3D View Toggle Button (Below Top Notification) -->
   <div id="viewToggleBar" class="view-toggle-wrap" role="group" aria-label="Board View Mode">
-    <button id="toggle2DBtn" class="view-toggle-opt active" type="button">♟️ 2D</button>
-    <button id="toggle3DBtn" class="view-toggle-opt" type="button">🎮 3D</button>
+    <button id="toggle2DBtn" class="view-toggle-opt" type="button">♟️ 2D</button>
+    <button id="toggle3DBtn" class="view-toggle-opt active" type="button">🎮 3D</button>
   </div>
 
   <!-- Top Side Opponent / Dread AI Name Tag (Just near top light) -->
@@ -962,7 +1013,7 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v15)</span></div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v16)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
@@ -1490,6 +1541,112 @@
           osc.stop(t.time + 0.25);
         });
       }
+
+      playGrandstandHit(stepIdx = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Ascending triumphant chime + percussive thump for each eaten piece
+        const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+        const freq = notes[Math.min(stepIdx, notes.length - 1)];
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.27);
+
+        // Crisp pop impact
+        const pop = this.ctx.createOscillator();
+        const popGain = this.ctx.createGain();
+        pop.type = 'sine';
+        pop.frequency.setValueAtTime(220, now);
+        pop.frequency.exponentialRampToValueAtTime(65, now + 0.07);
+        popGain.gain.setValueAtTime(0.65, now);
+        popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        pop.connect(popGain);
+        popGain.connect(this.ctx.destination);
+        pop.start(now);
+        pop.stop(now + 0.08);
+      }
+
+      playTriumph(isFinale = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Warm lowpass filter for rich brassy fanfare tone
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(isFinale ? 2800 : 2200, now);
+        filter.connect(this.ctx.destination);
+
+        if (!isFinale) {
+          // Heroic rising fanfare intro (C5 - E5 - G5 - C6)
+          const fanfare = [
+            { f: 523.25, t: 0.00, d: 0.16, v: 0.34 },
+            { f: 659.25, t: 0.10, d: 0.16, v: 0.36 },
+            { f: 783.99, t: 0.20, d: 0.18, v: 0.40 },
+            { f: 1046.50, t: 0.30, d: 0.48, v: 0.44 }
+          ];
+          fanfare.forEach(n => {
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc1.type = 'sawtooth';
+            osc2.type = 'triangle';
+            osc1.frequency.setValueAtTime(n.f, now + n.t);
+            osc2.frequency.setValueAtTime(n.f * 0.5, now + n.t);
+            g.gain.setValueAtTime(0.001, now + n.t);
+            g.gain.linearRampToValueAtTime(n.v, now + n.t + 0.025);
+            g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+            osc1.connect(g);
+            osc2.connect(g);
+            g.connect(filter);
+            osc1.start(now + n.t);
+            osc2.start(now + n.t);
+            osc1.stop(now + n.t + n.d + 0.02);
+            osc2.stop(now + n.t + n.d + 0.02);
+          });
+
+          // Warm timpani drum swell
+          const drum = this.ctx.createOscillator();
+          const dg = this.ctx.createGain();
+          drum.type = 'sine';
+          drum.frequency.setValueAtTime(130.81, now);
+          drum.frequency.exponentialRampToValueAtTime(65.41, now + 0.35);
+          dg.gain.setValueAtTime(0.6, now);
+          dg.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          drum.connect(dg);
+          dg.connect(this.ctx.destination);
+          drum.start(now);
+          drum.stop(now + 0.4);
+        } else {
+          // Grand crowning major chord triumph finale (C4 + G4 + C5 + E5 + G5 + C6)
+          const chord = [261.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+          chord.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = i < 2 ? 'triangle' : 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+            const vol = i < 2 ? 0.24 : 0.14;
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(vol, now + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+            osc.connect(g);
+            g.connect(filter);
+            osc.start(now);
+            osc.stop(now + 0.88);
+          });
+        }
+      }
     }
 
     const sound = new SoundEngine();
@@ -1790,8 +1947,10 @@
     let isFlipped = false;
     let animating = false;
 
-    // View Mode & Camera Controls (Default starts in 2D Flat View!)
-    let viewMode = '2d';
+    // View Mode & Camera Controls (Forced to start in 3D View; only 2D/3D toggle can change it)
+    let viewMode = '3d';
+    let grandstandActive = false;
+    let grandstand2DState = null;
     let moveControlMode = 'both'; // 'both' | 'drag' | 'tap'
     let dragging2DPiece = null;
     let dragging3DPiece = null;
@@ -1896,7 +2055,7 @@
 
       let fitDistance = (boardDimension / (2 * Math.tan(fovRad / 2)));
       if (aspect < 1.0) {
-        fitDistance = fitDistance / Math.max(0.72, aspect);
+        fitDistance = fitDistance / Math.max(0.58, aspect);
       }
 
       cameraPanX = 0.0;
@@ -2175,6 +2334,18 @@
       const startX = (canvas.width - boardSize) / 2;
       const startY = (canvas.height - boardSize) / 2;
       const tileSize = boardSize / 10;
+
+      // Apply smooth Grandstand 2D zoom/track transform if active
+      ctx.save();
+      if (grandstand2DState && grandstand2DState.scale > 1.001) {
+        const dispR = isFlipped ? (9 - grandstand2DState.focusR) : grandstand2DState.focusR;
+        const dispC = isFlipped ? (9 - grandstand2DState.focusC) : grandstand2DState.focusC;
+        const fx = startX + (dispC + 0.5) * tileSize;
+        const fy = startY + (dispR + 0.5) * tileSize;
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.scale(grandstand2DState.scale, grandstand2DState.scale);
+        ctx.translate(-fx, -fy);
+      }
 
       if (x >= startX && x < startX + boardSize && y >= startY && y < startY + boardSize) {
         let c = Math.floor((x - startX) / tileSize);
@@ -2886,6 +3057,9 @@
             if (animating2DPiece && sq === animating2DPiece.fromSq) {
               p = null;
             }
+            if (grandstand2DState && grandstand2DState.eatenSet && grandstand2DState.eatenSet.has(sq)) {
+              p = null;
+            }
             if (dragging2DPiece && dragging2DPiece.isDragging && sq === dragging2DPiece.sq) {
               p = null;
             }
@@ -2963,6 +3137,7 @@
           { dragging: true }
         );
       }
+      ctx.restore();
     }
 
     function clearHintFlash() {
@@ -3077,6 +3252,42 @@
     /* ==========================================================================
        5. ANIMATIONS & GAME LOOP
        ========================================================================== */
+    function showGrandstandBanner(title, sub) {
+      const b = document.getElementById('grandstandBanner');
+      const t = document.getElementById('grandstandTitle');
+      const s = document.getElementById('grandstandSub');
+      if (t) t.innerText = title;
+      if (s) s.innerText = sub;
+      if (b) b.classList.add('active');
+    }
+
+    function hideGrandstandBanner() {
+      const b = document.getElementById('grandstandBanner');
+      if (b) b.classList.remove('active');
+    }
+
+    function animateCapturedPieceEat(capSq) {
+      const victimMesh = pieceMeshes[capSq];
+      if (!victimMesh || typeof THREE === 'undefined') return;
+      delete pieceMeshes[capSq];
+      const startY = victimMesh.position.y;
+      const start = performance.now();
+      const dur = 240;
+      function shrink(now) {
+        const p = Math.min((now - start) / dur, 1.0);
+        const s = Math.max(0.01, 1.0 - p);
+        victimMesh.scale.set(s, s, s);
+        victimMesh.position.y = startY + p * 0.65;
+        victimMesh.rotation.y += 0.28;
+        if (p < 1.0) {
+          requestAnimationFrame(shrink);
+        } else {
+          if (piecesGroup) piecesGroup.remove(victimMesh);
+        }
+      }
+      requestAnimationFrame(shrink);
+    }
+
     function animatePieceMove(move, onComplete) {
       if (!move || !move.start) {
         animating = false;
@@ -3089,13 +3300,168 @@
       const pathSqs = move.path;
       const piece = boardState[move.start];
       const isKingMove = isKing(piece);
-      const isCapture = move.captured && move.captured.length > 0;
+      const capCount = (move.captured && move.captured.length) ? move.captured.length : 0;
+      const isCapture = capCount > 0;
+      const isGrandstand = capCount > 2;
 
       let pathIdx = 0;
 
       // Handle 3D mode animation if pieceMesh exists
       const pieceMesh = pieceMeshes[move.start];
       if (viewMode === '3d' && pieceMesh && typeof THREE !== 'undefined') {
+        if (isGrandstand && camera) {
+          // --- CINEMATIC 3D GRANDSTAND MULTI-CAPTURE (> 2 PIECES) ---
+          grandstandActive = true;
+          const angleSign = isFlipped ? -1 : 1;
+          const origCamPos = camera.position.clone();
+          const origLookTarget = new THREE.Vector3(0, 0, angleSign * 0.5);
+
+          const startPiecePos = squareWorldPos[pathSqs[0]].clone();
+          const firstNextPos = squareWorldPos[pathSqs[1]].clone();
+          const initialDir = new THREE.Vector3().subVectors(firstNextPos, startPiecePos).normalize();
+          // Ringside grandstand offset: low, close, slightly angled beside/behind the action
+          const getGrandstandCamPos = (focusPos, dirVec) => {
+            const sideSign = (focusPos.x > 0) ? -1 : 1;
+            const offsetX = Math.max(-3.6, Math.min(3.6, sideSign * 2.5 - dirVec.x * 1.4));
+            const offsetZ = angleSign * 3.6 - dirVec.z * 0.9;
+            return new THREE.Vector3(
+              Math.max(-6.2, Math.min(6.2, focusPos.x + offsetX)),
+              3.35,
+              Math.max(-6.6, Math.min(6.6, focusPos.z + offsetZ))
+            );
+          };
+
+          let currentLook = origLookTarget.clone();
+          const targetIntroCam = getGrandstandCamPos(startPiecePos, initialDir);
+
+          showGrandstandBanner(`🏆 GRANDSTAND CAPTURE! ×${capCount}`, `ZOOMING IN • 0 / ${capCount} EATEN`);
+          sound.playTriumph(false);
+
+          // Phase 1: Swoop down into the board
+          const swoopStart = performance.now();
+          const swoopDur = 340;
+
+          function animateSwoopIn(now) {
+            const t = Math.min((now - swoopStart) / swoopDur, 1.0);
+            const ease = 1.0 - Math.pow(1.0 - t, 3);
+            camera.position.lerpVectors(origCamPos, targetIntroCam, ease);
+            currentLook.lerpVectors(origLookTarget, startPiecePos, ease);
+            camera.lookAt(currentLook);
+
+            if (t < 1.0) {
+              requestAnimationFrame(animateSwoopIn);
+            } else {
+              stepGrandstand3DSegment();
+            }
+          }
+
+          // Phase 2: Track & follow eating each captured piece
+          function stepGrandstand3DSegment() {
+            if (pathIdx >= pathSqs.length - 1) {
+              // Phase 3: Triumphant landing hold + gentle grandstand sweep
+              const finalPos = squareWorldPos[pathSqs[pathSqs.length - 1]].clone();
+              createShockwaveRing(finalPos, true);
+              sound.playTriumph(true);
+              showGrandstandBanner(`🏆 GRANDSTAND SWEEP! ×${capCount}`, `TRIUMPHANT CAPTURE COMPLETE!`);
+
+              const holdStart = performance.now();
+              const holdDur = 620;
+              const holdCamBase = camera.position.clone();
+
+              function animateHold(now) {
+                const t = Math.min((now - holdStart) / holdDur, 1.0);
+                // Subtle triumphant ringside pan around the landing square
+                const sweep = Math.sin(t * Math.PI * 0.5) * 0.85;
+                camera.position.set(holdCamBase.x + sweep, holdCamBase.y + t * 0.35, holdCamBase.z);
+                currentLook.lerp(finalPos, 0.18);
+                camera.lookAt(currentLook);
+
+                if (t < 1.0) {
+                  requestAnimationFrame(animateHold);
+                } else {
+                  // Phase 4: Smoothly return camera back to standard 3D view
+                  const returnStart = performance.now();
+                  const returnDur = 500;
+                  const fromCam = camera.position.clone();
+                  const fromLook = currentLook.clone();
+                  hideGrandstandBanner();
+
+                  function animateReturn(nowRet) {
+                    const rt = Math.min((nowRet - returnStart) / returnDur, 1.0);
+                    const easeRet = rt < 0.5 ? 2 * rt * rt : 1 - Math.pow(-2 * rt + 2, 2) / 2;
+                    camera.position.lerpVectors(fromCam, origCamPos, easeRet);
+                    const lk = new THREE.Vector3().lerpVectors(fromLook, origLookTarget, easeRet);
+                    camera.lookAt(lk);
+
+                    if (rt < 1.0) {
+                      requestAnimationFrame(animateReturn);
+                    } else {
+                      grandstandActive = false;
+                      updateCameraPosition();
+                      animating = false;
+                      if (onComplete) onComplete();
+                    }
+                  }
+                  requestAnimationFrame(animateReturn);
+                }
+              }
+              requestAnimationFrame(animateHold);
+              return;
+            }
+
+            const fromSq = pathSqs[pathIdx];
+            const toSq = pathSqs[pathIdx + 1];
+            const capSq = move.captured[pathIdx];
+            const startPos = squareWorldPos[fromSq].clone();
+            const endPos = squareWorldPos[toSq].clone();
+            const segDir = new THREE.Vector3().subVectors(endPos, startPos).normalize();
+            const duration = 400;
+            const startTime = performance.now();
+            let eatenTriggered = false;
+
+            function animateGrandstandHop(now) {
+              const elapsed = now - startTime;
+              const linearProgress = Math.min(elapsed / duration, 1.0);
+              const progress = 1.0 - Math.pow(1.0 - linearProgress, 2);
+
+              const currPos = new THREE.Vector3().lerpVectors(startPos, endPos, progress);
+              const hopHeight = 1.48;
+              currPos.y = startPos.y + Math.sin(progress * Math.PI) * hopHeight;
+              pieceMesh.position.copy(currPos);
+
+              // Eat the victim piece right as the attacker vaults over it
+              if (!eatenTriggered && linearProgress >= 0.46) {
+                eatenTriggered = true;
+                sound.playGrandstandHit(pathIdx);
+                if (capSq && squareWorldPos[capSq]) {
+                  createShockwaveRing(squareWorldPos[capSq], true);
+                  animateCapturedPieceEat(capSq);
+                }
+                showGrandstandBanner(`🏆 GRANDSTAND CAPTURE! ×${capCount}`, `EATING PIECE ${pathIdx + 1} OF ${capCount}`);
+              }
+
+              // Smoothly track & follow the moving piece with grandstand camera
+              const desiredCam = getGrandstandCamPos(currPos, segDir);
+              camera.position.lerp(desiredCam, 0.14);
+              currentLook.lerp(new THREE.Vector3(currPos.x, 0.35, currPos.z), 0.22);
+              camera.lookAt(currentLook);
+
+              if (linearProgress < 1.0) {
+                requestAnimationFrame(animateGrandstandHop);
+              } else {
+                createShockwaveRing(endPos, false);
+                pathIdx++;
+                stepGrandstand3DSegment();
+              }
+            }
+            requestAnimationFrame(animateGrandstandHop);
+          }
+
+          requestAnimationFrame(animateSwoopIn);
+          return;
+        }
+
+        // Standard 3D piece hop animation (0, 1, or 2 captures)
         function stepToNext3DSegment() {
           if (pathIdx >= pathSqs.length - 1) {
             animating = false;
@@ -3128,7 +3494,7 @@
             if (linearProgress < 1.0) {
               requestAnimationFrame(animate3DFrame);
             } else {
-              if (isCapture) createShockwaveRing(endPos);
+              if (isCapture) createShockwaveRing(endPos, false);
               pathIdx++;
               stepToNext3DSegment();
             }
@@ -3139,10 +3505,44 @@
         return;
       }
 
-      // 2D Mode Smooth Gliding Animation (Ease-out 250ms per segment)
+      // 2D Mode Smooth Gliding Animation (with Grandstand zoom/follow if > 2 pieces captured)
+      if (isGrandstand) {
+        const startC = sqToCoord(pathSqs[0]);
+        grandstand2DState = {
+          scale: 1.0,
+          focusR: startC.r,
+          focusC: startC.c,
+          eatenSet: new Set()
+        };
+        showGrandstandBanner(`🏆 GRANDSTAND CAPTURE! ×${capCount}`, `EATING 0 / ${capCount}`);
+        sound.playTriumph(false);
+      }
+
       function stepToNext2DSegment() {
         if (pathIdx >= pathSqs.length - 1) {
           animating2DPiece = null;
+          if (isGrandstand && grandstand2DState) {
+            sound.playTriumph(true);
+            showGrandstandBanner(`🏆 GRANDSTAND SWEEP! ×${capCount}`, `TRIUMPHANT CAPTURE COMPLETE!`);
+            const retStart = performance.now();
+            const retDur = 450;
+            const startScale = grandstand2DState.scale;
+            function easeOut2D(now) {
+              const t = Math.min((now - retStart) / retDur, 1.0);
+              grandstand2DState.scale = startScale + (1.0 - startScale) * t;
+              drawCanvasFallback();
+              if (t < 1.0) {
+                requestAnimationFrame(easeOut2D);
+              } else {
+                grandstand2DState = null;
+                hideGrandstandBanner();
+                animating = false;
+                if (onComplete) onComplete();
+              }
+            }
+            setTimeout(() => requestAnimationFrame(easeOut2D), 320);
+            return;
+          }
           animating = false;
           if (onComplete) onComplete();
           return;
@@ -3150,14 +3550,18 @@
 
         const fromSq = pathSqs[pathIdx];
         const toSq = pathSqs[pathIdx + 1];
+        const capSq = isGrandstand ? move.captured[pathIdx] : 0;
         const fromCoord = sqToCoord(fromSq);
         const toCoord = sqToCoord(toSq);
 
-        const duration = 250;
+        const duration = isGrandstand ? 380 : 250;
         const startTime = performance.now();
+        let eatenTriggered = false;
 
-        if (isCapture) sound.playCapture();
-        else sound.playMove();
+        if (!isGrandstand) {
+          if (isCapture) sound.playCapture();
+          else sound.playMove();
+        }
 
         animating2DPiece = {
           piece: piece,
@@ -3179,6 +3583,21 @@
             animating2DPiece.progress = easeOutProgress;
           }
 
+          if (isGrandstand && grandstand2DState) {
+            const curR = fromCoord.r + (toCoord.r - fromCoord.r) * easeOutProgress;
+            const curC = fromCoord.c + (toCoord.c - fromCoord.c) * easeOutProgress;
+            grandstand2DState.focusR = curR;
+            grandstand2DState.focusC = curC;
+            grandstand2DState.scale += (1.58 - grandstand2DState.scale) * 0.16;
+
+            if (!eatenTriggered && linearProgress >= 0.48 && capSq) {
+              eatenTriggered = true;
+              grandstand2DState.eatenSet.add(capSq);
+              sound.playGrandstandHit(pathIdx);
+              showGrandstandBanner(`🏆 GRANDSTAND CAPTURE! ×${capCount}`, `EATING PIECE ${pathIdx + 1} OF ${capCount}`);
+            }
+          }
+
           drawCanvasFallback();
 
           if (linearProgress < 1.0) {
@@ -3195,22 +3614,29 @@
       stepToNext2DSegment();
     }
 
-    function createShockwaveRing(pos) {
+    function createShockwaveRing(pos, isGrand = false) {
       if (typeof THREE === 'undefined') return;
-      const ringGeo = new THREE.RingGeometry(0.1, 0.15, 32);
-      const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd700, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+      const ringGeo = new THREE.RingGeometry(0.12, isGrand ? 0.24 : 0.15, 32);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: isGrand ? 0xffe066 : 0xffd700,
+        transparent: true,
+        opacity: 0.95,
+        side: THREE.DoubleSide
+      });
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.rotation.x = Math.PI / 2;
-      ring.position.set(pos.x, pos.y + 0.02, pos.z);
+      ring.position.set(pos.x, pos.y + 0.03, pos.z);
       animationGroup.add(ring);
 
       const start = performance.now();
+      const dur = isGrand ? 460 : 300;
+      const maxScale = isGrand ? 5.2 : 3.5;
       function expand(now) {
-        const progress = (now - start) / 300;
+        const progress = (now - start) / dur;
         if (progress < 1.0) {
-          const scale = 1.0 + progress * 3.5;
+          const scale = 1.0 + progress * maxScale;
           ring.scale.set(scale, scale, scale);
-          ringMat.opacity = 0.9 * (1.0 - progress);
+          ringMat.opacity = 0.95 * (1.0 - progress);
           requestAnimationFrame(expand);
         } else {
           animationGroup.remove(ring);
@@ -3495,9 +3921,23 @@
       const container = document.getElementById('canvas-container');
       const width = container ? container.clientWidth : window.innerWidth;
       const height = container ? container.clientHeight : window.innerHeight;
-      if (renderer) renderer.setSize(width, height);
-      updateCameraPosition();
-      drawCanvasFallback();
+      if (renderer && width > 0 && height > 0) {
+        renderer.setSize(width, height);
+      }
+      if (grandstandActive && camera && width > 0 && height > 0) {
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+      } else {
+        updateCameraPosition();
+      }
+      // Keep 3D view locked on rotation; only render 2D canvas when explicitly in 2D mode
+      const canvas2d = document.getElementById('canvas-2d');
+      if (viewMode === '2d' || typeof THREE === 'undefined' || !renderer) {
+        drawCanvasFallback();
+      } else {
+        if (canvas2d) canvas2d.style.display = 'none';
+        if (renderer && renderer.domElement) renderer.domElement.style.display = 'block';
+      }
     }
 
     function renderLoop() {
