@@ -118,6 +118,35 @@
 
     .hud-bar.bottom-bar {
       margin-bottom: clamp(65px, 13vh, 120px);
+      display: none;
+    }
+
+    .hud-bar.bottom-bar.mp-visible {
+      display: flex;
+    }
+
+    .hud-labeled-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hud-btn-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      background: rgba(14, 20, 32, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 3px 9px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     }
 
     .hud-group {
@@ -767,7 +796,7 @@
     <img id="coverMediaLayer" alt="Draught Caribbean 3D Animated Cover" />
     <div class="cover-content">
       <button id="coverStartBtn" class="cover-start-btn">Start Game</button>
-      <div class="cover-sub">Web v7 • Tap Anywhere to Play</div>
+      <div class="cover-sub">Web v8 • Tap Anywhere to Play</div>
     </div>
   </div>
 
@@ -807,12 +836,18 @@
         <button id="menuToggleBtn" class="icon-btn" title="Quick Menu">⚙️</button>
       </div>
     </div>
-    <div class="hud-bar bottom-bar">
+    <div id="multiplayerHudBar" class="hud-bar bottom-bar">
       <div class="hud-group">
-        <button id="chatBtn" class="icon-btn" title="Chat">💬<span id="unreadBadge" class="badge"></span></button>
+        <div class="hud-labeled-btn">
+          <button id="chatBtn" class="icon-btn" title="Chat">💬<span id="unreadBadge" class="badge"></span></button>
+          <span class="hud-btn-label">Chat</span>
+        </div>
       </div>
       <div class="hud-group">
-        <button id="pttBtn" class="icon-btn ptt-btn" title="Press to Talk">🎙️</button>
+        <div class="hud-labeled-btn">
+          <button id="pttBtn" class="icon-btn ptt-btn" title="Hold to Talk">🎙️</button>
+          <span class="hud-btn-label">Hold to Talk</span>
+        </div>
       </div>
     </div>
   </div>
@@ -820,7 +855,7 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v7)</span></div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v8)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
@@ -3250,6 +3285,16 @@
     function updateMultiplayerButtonsUI() {
       const startBtn = document.getElementById('startMultiplayerBtn');
       const leaveBtn = document.getElementById('leaveMultiplayerBtn');
+      const mpHudBar = document.getElementById('multiplayerHudBar');
+      const chatPanel = document.getElementById('chatPanel');
+
+      const showMpControls = (gameMode === 'net' && opponentConnected);
+      if (mpHudBar) {
+        mpHudBar.classList.toggle('mp-visible', showMpControls);
+      }
+      if (!showMpControls && chatPanel) {
+        chatPanel.classList.remove('active');
+      }
 
       if (gameMode === 'net') {
         if (leaveBtn) leaveBtn.style.display = 'block';
@@ -3532,6 +3577,7 @@
 
       renderBoardState3D();
       updateVersusBadge();
+      updateMultiplayerButtonsUI();
 
       // Automatically close drawer menu on BOTH Host and Guest screens
       const slideMenu = document.getElementById('slideMenu');
@@ -4074,6 +4120,7 @@
         coverScreen.addEventListener('click', dismissCover);
       }
 
+      updateMultiplayerButtonsUI();
       currentLegalMoves = getLegalMoves(boardState, currentTurn);
     }
 
