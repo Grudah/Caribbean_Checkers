@@ -75,6 +75,47 @@
       color: #ffffff;
     }
 
+    /* Subtle Non-Distracting Tropical Lagoon & Palm Backdrop */
+    #tropicalBg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(7, 16, 24, 0.25) 0%, rgba(5, 11, 18, 0.68) 100%),
+        radial-gradient(ellipse at 78% 18%, rgba(255, 186, 98, 0.16) 0%, rgba(255, 130, 68, 0.06) 32%, transparent 62%),
+        linear-gradient(180deg, #0a1f2e 0%, #0e3342 36%, #0d444d 58%, #0a2e38 78%, #071720 100%);
+    }
+
+    #tropicalBg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 54%, rgba(30, 128, 128, 0.12) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .palm-silhouette {
+      position: absolute;
+      width: clamp(180px, 28vw, 340px);
+      height: auto;
+      opacity: 0.28;
+      filter: blur(1.2px);
+      pointer-events: none;
+    }
+
+    .palm-silhouette.left {
+      top: -12px;
+      left: -18px;
+    }
+
+    .palm-silhouette.right {
+      top: -12px;
+      right: -18px;
+      transform: scaleX(-1);
+    }
+
     #canvas-container {
       width: 100%;
       height: 100%;
@@ -82,6 +123,7 @@
       inset: 0;
       z-index: 1;
       touch-action: none;
+      background: transparent;
     }
 
     canvas {
@@ -224,18 +266,19 @@
       background: linear-gradient(90deg, transparent, #ff9800 20%, #ffd700 50%, #ff9800 80%, transparent);
     }
 
-    /* Top-Center 2D / 3D View Toggle (Below Top Notification Strip) */
+    /* Side-Positioned 2D / 3D View Toggle (Right side, off the play area) */
     .view-toggle-wrap {
       position: fixed;
-      top: max(calc(env(safe-area-inset-top) + 22px), 28px);
-      left: 50%;
-      transform: translateX(-50%);
+      top: 62px;
+      right: 16px;
+      left: auto;
+      transform: none;
       z-index: 45;
       display: inline-flex;
       align-items: center;
       padding: 3px;
       border-radius: 999px;
-      background: rgba(18, 24, 36, 0.88);
+      background: rgba(18, 24, 36, 0.90);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1.5px solid rgba(255, 215, 0, 0.45);
@@ -840,8 +883,28 @@
     <img id="coverMediaLayer" alt="Draught Caribbean 3D Animated Cover" />
     <div class="cover-content">
       <button id="coverStartBtn" class="cover-start-btn">Start Game</button>
-      <div class="cover-sub">Web v9 • Tap Anywhere to Play</div>
+      <div class="cover-sub">Web v10 • Tap Anywhere to Play</div>
     </div>
+  </div>
+
+  <!-- Subtle Tropical Lagoon & Palm Backdrop -->
+  <div id="tropicalBg" aria-hidden="true">
+    <svg class="palm-silhouette left" viewBox="0 0 320 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M-10 250 C12 170 42 110 88 64 C52 72 22 86 -10 112 Z" fill="#041016"/>
+      <path d="M84 66 C130 42 195 38 258 62 C205 62 146 72 96 84 Z" fill="#041016"/>
+      <path d="M86 64 C134 18 202 4 274 14 C215 24 156 44 102 74 Z" fill="#041016"/>
+      <path d="M84 68 C118 82 162 110 202 152 C154 128 114 104 82 88 Z" fill="#041016"/>
+      <path d="M82 66 C66 28 38 6 -6 -6 C28 16 54 42 68 74 Z" fill="#041016"/>
+      <path d="M78 72 C36 96 10 132 -8 184 C16 144 48 112 82 88 Z" fill="#041016"/>
+    </svg>
+    <svg class="palm-silhouette right" viewBox="0 0 320 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M-10 250 C12 170 42 110 88 64 C52 72 22 86 -10 112 Z" fill="#041016"/>
+      <path d="M84 66 C130 42 195 38 258 62 C205 62 146 72 96 84 Z" fill="#041016"/>
+      <path d="M86 64 C134 18 202 4 274 14 C215 24 156 44 102 74 Z" fill="#041016"/>
+      <path d="M84 68 C118 82 162 110 202 152 C154 128 114 104 82 88 Z" fill="#041016"/>
+      <path d="M82 66 C66 28 38 6 -6 -6 C28 16 54 42 68 74 Z" fill="#041016"/>
+      <path d="M78 72 C36 96 10 132 -8 184 C16 144 48 112 82 88 Z" fill="#041016"/>
+    </svg>
   </div>
 
   <div id="canvas-container"></div>
@@ -905,7 +968,7 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v9)</span></div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v10)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
@@ -1532,11 +1595,12 @@
       try {
         if (typeof THREE !== 'undefined') {
           scene = new THREE.Scene();
-          scene.background = new THREE.Color(0x0a0c12);
+          scene.background = null;
 
           camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 1000);
 
           renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+          renderer.setClearColor(0x000000, 0);
           renderer.setSize(width, height);
           renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
@@ -1826,6 +1890,7 @@
       const hasMoves = isOwnPiece && currentLegalMoves.some(m => m.start === sq);
 
       if (moveControlMode !== 'tap' && hasMoves) {
+        clearHintFlash();
         sound.playTick();
         dragging2DPiece = {
           pointerId: event.pointerId,
@@ -1840,6 +1905,13 @@
         };
         try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
         showMoveIndicators(sq);
+        return;
+      }
+
+      // If player tries to drag/play a wrong own piece in Drag-Only mode, flash the legal pieces
+      if (moveControlMode === 'drag' && isOwnPiece && !hasMoves) {
+        showMoveIndicators(null);
+        triggerMovablePieceFlash(2800);
         return;
       }
 
@@ -1968,8 +2040,7 @@
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      ctx.fillStyle = '#0a0c12';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const theme = THEMES[currentThemeKey] || THEMES.tournament;
 
@@ -2367,13 +2438,6 @@
         clearTimeout(idleHintTimer);
         idleHintTimer = null;
       }
-      if (isHumanTurnNow()) {
-        idleHintTimer = setTimeout(() => {
-          if (isHumanTurnNow() && !animating && !selectedSq) {
-            triggerMovablePieceFlash(4000);
-          }
-        }, 8000);
-      }
     }
 
     function clearIndicators() {
@@ -2615,6 +2679,7 @@
       const hasMoves = isOwnPiece && currentLegalMoves.some(m => m.start === sq);
 
       if (moveControlMode !== 'tap' && hasMoves && pieceMeshes[sq] && squareWorldPos[sq]) {
+        clearHintFlash();
         sound.playTick();
         dragging3DPiece = {
           pointerId: event.pointerId,
@@ -2628,6 +2693,12 @@
         };
         try { renderer.domElement.setPointerCapture(event.pointerId); } catch (_) {}
         showMoveIndicators(sq);
+        return;
+      }
+
+      if (moveControlMode === 'drag' && isOwnPiece && !hasMoves) {
+        showMoveIndicators(null);
+        triggerMovablePieceFlash(2800);
         return;
       }
 
@@ -2718,9 +2789,6 @@
         }
       } else {
         showMoveIndicators(null);
-        if (isHumanTurnNow()) {
-          triggerMovablePieceFlash(2400);
-        }
       }
     }
 
