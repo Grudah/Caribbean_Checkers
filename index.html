@@ -224,6 +224,50 @@
       background: linear-gradient(90deg, transparent, #ff9800 20%, #ffd700 50%, #ff9800 80%, transparent);
     }
 
+    /* Top-Center 2D / 3D View Toggle (Below Top Notification Strip) */
+    .view-toggle-wrap {
+      position: fixed;
+      top: max(calc(env(safe-area-inset-top) + 22px), 28px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(18, 24, 36, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 215, 0, 0.45);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      gap: 2px;
+    }
+
+    .view-toggle-opt {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .view-toggle-opt.active {
+      background: linear-gradient(135deg, #f59e0b 0%, #ffd700 100%);
+      color: #111827;
+      box-shadow: 0 2px 10px rgba(255, 215, 0, 0.45);
+    }
+
+    .view-toggle-opt:active {
+      transform: scale(0.95);
+    }
+
     .led-strip.bottom-led {
       bottom: 14px;
       background: linear-gradient(90deg, transparent, #00ff88 20%, #76ff03 50%, #00ff88 80%, transparent);
@@ -796,7 +840,7 @@
     <img id="coverMediaLayer" alt="Draught Caribbean 3D Animated Cover" />
     <div class="cover-content">
       <button id="coverStartBtn" class="cover-start-btn">Start Game</button>
-      <div class="cover-sub">Web v8 • Tap Anywhere to Play</div>
+      <div class="cover-sub">Web v9 • Tap Anywhere to Play</div>
     </div>
   </div>
 
@@ -807,6 +851,12 @@
 
   <!-- Top LED Light Strip (AI / Opponent Back Edge) -->
   <div id="topLedStrip" class="led-strip top-led inactive"></div>
+
+  <!-- Top-Center 2D / 3D View Toggle Button (Below Top Notification) -->
+  <div id="viewToggleBar" class="view-toggle-wrap" role="group" aria-label="Board View Mode">
+    <button id="toggle2DBtn" class="view-toggle-opt active" type="button">♟️ 2D</button>
+    <button id="toggle3DBtn" class="view-toggle-opt" type="button">🎮 3D</button>
+  </div>
 
   <!-- Top Side Opponent / Dread AI Name Tag (Just near top light) -->
   <div id="topNameTag" class="side-name-tag top-name-tag">
@@ -855,26 +905,13 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v8)</span></div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v9)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
     <!-- 9-Piece Tablebase Status Badge -->
     <div id="tablebaseBadge" class="tablebase-badge" style="display:none;">
       <span>♟️</span> <span id="tablebaseText">9-Piece Tablebase Active</span>
-    </div>
-
-    <!-- 1. Board View Mode Slide-Down Dropdown -->
-    <div class="custom-dropdown">
-      <div class="option-label">Board View Mode</div>
-      <button id="viewDropdownHeader" class="dropdown-header">
-        <span id="viewDropdownVal">♟️ 2D Flat View (2.5D Disc)</span>
-        <span class="dropdown-arrow">▼</span>
-      </button>
-      <div id="viewDropdownOptions" class="dropdown-options">
-        <div class="dropdown-item active" data-value="2d">♟️ 2D Flat View (2.5D Disc)</div>
-        <div class="dropdown-item" data-value="3d">🎮 3D Perspective View</div>
-      </div>
     </div>
 
     <!-- 1b. Move Control (Push / Drag vs Tap) Slide-Down Dropdown -->
@@ -3801,6 +3838,10 @@
 
     function setViewMode(mode) {
       viewMode = mode;
+      const btn2d = document.getElementById('toggle2DBtn');
+      const btn3d = document.getElementById('toggle3DBtn');
+      if (btn2d) btn2d.classList.toggle('active', mode === '2d');
+      if (btn3d) btn3d.classList.toggle('active', mode === '3d');
       buildBoard3D();
       updateCameraPosition();
       renderBoardState3D();
@@ -3856,7 +3897,8 @@
       bindClick('closeSlideMenuBtn', () => { if (slideMenu) slideMenu.classList.remove('active'); });
 
       // Setup custom slide-down dropdowns
-      setupCustomDropdown('viewDropdownHeader', 'viewDropdownOptions', 'viewDropdownVal', (val) => setViewMode(val));
+      bindClick('toggle2DBtn', (e) => { e.stopPropagation(); setViewMode('2d'); });
+      bindClick('toggle3DBtn', (e) => { e.stopPropagation(); setViewMode('3d'); });
       setupCustomDropdown('controlDropdownHeader', 'controlDropdownOptions', 'controlDropdownVal', (val) => {
         moveControlMode = val;
         dragging2DPiece = null;
