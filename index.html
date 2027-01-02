@@ -546,7 +546,7 @@
     }
 
     .dropdown-options.open {
-      max-height: 240px;
+      max-height: 300px;
       border-width: 1px;
       margin-top: 4px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
@@ -896,7 +896,7 @@
     <img id="coverMediaLayer" alt="Draught Caribbean 3D Animated Cover" />
     <div class="cover-content">
       <button id="coverStartBtn" class="cover-start-btn">Start Game</button>
-      <div class="cover-sub">Web v12 • Tap Anywhere to Play</div>
+      <div class="cover-sub">Web v13 • Tap Anywhere to Play</div>
     </div>
   </div>
 
@@ -978,7 +978,7 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v12)</span></div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v13)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
@@ -1005,14 +1005,15 @@
     <div class="custom-dropdown">
       <div class="option-label">Board & Piece Theme</div>
       <button id="themeDropdownHeader" class="dropdown-header">
-        <span id="themeDropdownVal">🏆 FMJD Tournament Green</span>
+        <span id="themeDropdownVal">🏆 Tournament (Green & White)</span>
         <span class="dropdown-arrow">▼</span>
       </button>
       <div id="themeDropdownOptions" class="dropdown-options">
-        <div class="dropdown-item active" data-value="tournament">🏆 FMJD Tournament Green</div>
-        <div class="dropdown-item" data-value="classic">🪵 Warm Oak & Birch</div>
-        <div class="dropdown-item" data-value="caribbean">🌊 Caribbean Emerald</div>
-        <div class="dropdown-item" data-value="midnight">🌑 Midnight Onyx</div>
+        <div class="dropdown-item active" data-value="tournament">🏆 Tournament (Green & White)</div>
+        <div class="dropdown-item" data-value="woodcraft">🪵 Handcrafted Wood Set</div>
+        <div class="dropdown-item" data-value="classic">🏺 Terracotta & Amber</div>
+        <div class="dropdown-item" data-value="caribbean">🌊 Caribbean Teal & Aqua</div>
+        <div class="dropdown-item" data-value="midnight">🌌 Midnight Indigo & Slate</div>
       </div>
     </div>
 
@@ -1510,51 +1511,112 @@
        3. BOARD & PIECE THEMES
        ========================================================================== */
     const THEMES = {
-      classic: {
-        name: "Oak & Birch",
-        frame: 0xBA7743,
-        darkSquare: 0xBA7743,
-        lightSquare: 0xE5C49B,
+      tournament: {
+        name: "Tournament (Green & White)",
+        frame: 0x1c2126,
+        darkSquare: 0x3E6B4F,
+        lightSquare: 0xF3EFE6,
         whitePiece: 0xFFFFFF,
         whiteRing: 0x222222,
         blackPiece: 0x111111,
         blackRing: 0x888888,
-        crownColor: 0xFFB703
+        crownColor: 0xFFB703,
+        wooden: false
+      },
+      woodcraft: {
+        name: "Handcrafted Wood Set",
+        frame: 0x592510,
+        darkSquare: 0x7A3418,
+        lightSquare: 0xDFB26D,
+        gridLine: '#2B1208',
+        whitePiece: 0xDFB780,
+        whiteRing: 0x8B5A2B,
+        blackPiece: 0x4A2918,
+        blackRing: 0x8C5E3C,
+        crownColor: 0xF4C430,
+        wooden: true
+      },
+      classic: {
+        name: "Terracotta & Amber",
+        frame: 0x5E281B,
+        darkSquare: 0x8C3F2B,
+        lightSquare: 0xD79F52,
+        whitePiece: 0xFFFFFF,
+        whiteRing: 0x222222,
+        blackPiece: 0x111111,
+        blackRing: 0x888888,
+        crownColor: 0xFFB703,
+        wooden: false
       },
       caribbean: {
-        name: "Caribbean Emerald",
-        frame: 0x1d5c48,
-        darkSquare: 0x1d5c48,
-        lightSquare: 0xe5ca9a,
-        whitePiece: 0xffffff,
-        whiteRing: 0x2b2d31,
-        blackPiece: 0x121c2b,
-        blackRing: 0x8e99a8,
-        crownColor: 0xffb703
+        name: "Caribbean Teal & Aqua",
+        frame: 0x0B3D42,
+        darkSquare: 0x125C61,
+        lightSquare: 0x6CC0C4,
+        whitePiece: 0xFFFFFF,
+        whiteRing: 0x1F2937,
+        blackPiece: 0x121A26,
+        blackRing: 0x8E99A8,
+        crownColor: 0xFFB703,
+        wooden: false
       },
       midnight: {
-        name: "Midnight Onyx",
-        frame: 0x283344,
-        darkSquare: 0x283344,
-        lightSquare: 0xadb8cb,
-        whitePiece: 0xf5f5f0,
-        whiteRing: 0x2b2d31,
-        blackPiece: 0x111827,
-        blackRing: 0x8e99a8,
-        crownColor: 0xffb703
-      },
-      tournament: {
-        name: "FMJD Tournament",
-        frame: 0x1c2126,
-        darkSquare: 0x4B6E56,
-        lightSquare: 0xEAE2CE,
+        name: "Midnight Indigo & Slate",
+        frame: 0x12182F,
+        darkSquare: 0x1D274A,
+        lightSquare: 0x647AA3,
         whitePiece: 0xFFFFFF,
-        whiteRing: 0x222222,
-        blackPiece: 0x111111,
-        blackRing: 0x888888,
-        crownColor: 0xFFB703
+        whiteRing: 0x1F2937,
+        blackPiece: 0x0D111A,
+        blackRing: 0x94A3B8,
+        crownColor: 0xFFB703,
+        wooden: false
       }
     };
+
+    // Cached procedural wood textures for 3D Handcrafted Wood Set
+    const woodTexCache = {};
+    function getWoodCanvasTexture(key, baseHex, grainHex, ringMode) {
+      if (typeof THREE === 'undefined') return null;
+      if (woodTexCache[key]) return woodTexCache[key];
+
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, 256, 256);
+
+      // Subtle wood grain fibers
+      g.strokeStyle = grainHex;
+      for (let i = 0; i < 42; i++) {
+        g.globalAlpha = 0.08 + (i % 5) * 0.03;
+        g.lineWidth = 1 + (i % 3);
+        const y = (i / 42) * 256;
+        g.beginPath();
+        g.moveTo(0, y);
+        g.bezierCurveTo(85, y + Math.sin(i * 1.3) * 8, 170, y - Math.cos(i * 0.9) * 8, 256, y);
+        g.stroke();
+      }
+
+      // Concentric carved lathe rings for top of wooden pieces
+      if (ringMode) {
+        g.globalAlpha = 0.34;
+        [106, 84, 62, 42, 22].forEach((r, idx) => {
+          g.beginPath();
+          g.arc(128, 128, r, 0, Math.PI * 2);
+          g.lineWidth = idx % 2 === 0 ? 5 : 3;
+          g.strokeStyle = grainHex;
+          g.stroke();
+        });
+      }
+
+      g.globalAlpha = 1.0;
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      woodTexCache[key] = tex;
+      return tex;
+    }
 
     let currentThemeKey = 'tournament'; // Default theme ALWAYS starts as FMJD Tournament!
 
@@ -1753,8 +1815,20 @@
       const squareSize = 1.0;
       const offset = 4.5;
 
-      const lightMat = new THREE.MeshStandardMaterial({ color: theme.lightSquare, roughness: 0.35 });
-      const darkMat = new THREE.MeshStandardMaterial({ color: theme.darkSquare, roughness: 0.45 });
+      const lightMat = theme.wooden
+        ? new THREE.MeshStandardMaterial({
+            map: getWoodCanvasTexture('sq_light', '#DFB26D', '#8C5824', false),
+            roughness: 0.48,
+            metalness: 0.04
+          })
+        : new THREE.MeshStandardMaterial({ color: theme.lightSquare, roughness: 0.35 });
+      const darkMat = theme.wooden
+        ? new THREE.MeshStandardMaterial({
+            map: getWoodCanvasTexture('sq_dark', '#7A3418', '#331206', false),
+            roughness: 0.52,
+            metalness: 0.05
+          })
+        : new THREE.MeshStandardMaterial({ color: theme.darkSquare, roughness: 0.45 });
 
       for (let r = 0; r < 10; r++) {
         for (let c = 0; c < 10; c++) {
@@ -1782,22 +1856,27 @@
     function createPieceMesh(type) {
       if (typeof THREE === 'undefined') return null;
 
-      const theme = THEMES[currentThemeKey] || THEMES.classic;
+      const theme = THEMES[currentThemeKey] || THEMES.tournament;
       const group = new THREE.Group();
-
-      const whiteMat = new THREE.MeshStandardMaterial({
-        color: theme.whitePiece,
-        roughness: 0.15,
-        metalness: 0.1
-      });
-      const blackMat = new THREE.MeshStandardMaterial({
-        color: theme.blackPiece,
-        roughness: 0.2,
-        metalness: 0.2
-      });
-
       const isW = isWhite(type);
-      const mat = isW ? whiteMat : blackMat;
+
+      let mat;
+      if (theme.wooden) {
+        const tex = isW
+          ? getWoodCanvasTexture('piece_wood_light', '#DFB780', '#8C5B2B', true)
+          : getWoodCanvasTexture('piece_wood_dark', '#4A2918', '#1D0D06', true);
+        mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.42,
+          metalness: 0.06
+        });
+      } else {
+        mat = new THREE.MeshStandardMaterial({
+          color: isW ? theme.whitePiece : theme.blackPiece,
+          roughness: isW ? 0.15 : 0.2,
+          metalness: isW ? 0.1 : 0.2
+        });
+      }
 
       const bodyGeo = new THREE.CylinderGeometry(0.42, 0.44, 0.2, 32);
       const body = new THREE.Mesh(bodyGeo, mat);
@@ -1806,15 +1885,31 @@
       body.receiveShadow = true;
       group.add(body);
 
-      const ringGeo = new THREE.TorusGeometry(0.28, 0.03, 16, 32);
-      const ringMat = new THREE.MeshStandardMaterial({
-        color: isW ? theme.whiteRing : theme.blackRing,
-        roughness: 0.2
-      });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.201;
-      group.add(ring);
+      if (theme.wooden) {
+        // Carved concentric lathe rings on top of wooden piece
+        const grooveMat = new THREE.MeshStandardMaterial({
+          color: isW ? 0xB88952 : 0x2F170B,
+          roughness: 0.5,
+          metalness: 0.04
+        });
+        [0.34, 0.23, 0.12].forEach((r) => {
+          const rGeo = new THREE.TorusGeometry(r, 0.022, 12, 32);
+          const rMesh = new THREE.Mesh(rGeo, grooveMat);
+          rMesh.rotation.x = Math.PI / 2;
+          rMesh.position.y = 0.202;
+          group.add(rMesh);
+        });
+      } else {
+        const ringGeo = new THREE.TorusGeometry(0.28, 0.03, 16, 32);
+        const ringMat = new THREE.MeshStandardMaterial({
+          color: isW ? theme.whiteRing : theme.blackRing,
+          roughness: 0.2
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.201;
+        group.add(ring);
+      }
 
       if (isKing(type)) {
         const topBody = new THREE.Mesh(bodyGeo, mat);
@@ -2033,6 +2128,197 @@
 
     let animating2DPiece = null;
 
+    function draw2DPiece(ctx, p, cx, cy, rx, ry, discH, theme, opts) {
+      const isW = isWhite(p);
+      const isWood = !!theme.wooden;
+      const isSelected = opts && opts.selected;
+      const isLifted = opts && opts.lifted;
+      const isHinted = opts && opts.hinted;
+      const isDragging = opts && opts.dragging;
+
+      // Soft drop shadow underneath piece
+      ctx.save();
+      const shadowOff = isDragging ? 8 : (isLifted ? 5 : 3.5);
+      const shadowScale = isDragging ? 1.04 : (isLifted ? 1.02 : 0.96);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + discH + shadowOff, rx * shadowScale, ry * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fillStyle = isDragging ? 'rgba(0, 0, 0, 0.55)' : 'rgba(0, 0, 0, 0.46)';
+      ctx.fill();
+      ctx.restore();
+
+      // Flashing alert halo when player tries an illegal piece
+      if (isHinted) {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.016);
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + discH * 0.5, rx * (1.10 + pulse * 0.14), ry * (1.25 + pulse * 0.18), 0, 0, Math.PI * 2);
+        ctx.strokeStyle = pulse > 0.5 ? '#00ffff' : '#ffd700';
+        ctx.lineWidth = 3.0 + pulse * 2.5;
+        ctx.shadowColor = pulse > 0.5 ? 'rgba(0, 255, 255, 0.95)' : 'rgba(255, 215, 0, 0.95)';
+        ctx.shadowBlur = 14 + pulse * 10;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Selection glow
+      if (isSelected) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + discH * 0.5, rx * 1.12, ry * 1.30, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffd700';
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = 'rgba(255, 215, 0, 0.85)';
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3D Side Edge / Cylinder Body
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + discH, rx, ry, 0, 0, Math.PI);
+      ctx.lineTo(cx - rx, cy);
+      ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true);
+      ctx.lineTo(cx + rx, cy + discH);
+      ctx.closePath();
+
+      const sideGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
+      if (isWood) {
+        if (isW) {
+          // Carved Honey Maple / Birch vertical grain side
+          sideGrad.addColorStop(0.0, '#9E703B');
+          sideGrad.addColorStop(0.28, '#D7AB72');
+          sideGrad.addColorStop(0.55, '#E4BE8A');
+          sideGrad.addColorStop(0.82, '#B6854B');
+          sideGrad.addColorStop(1.0, '#8A5D2B');
+        } else {
+          // Carved Dark Walnut / Espresso side
+          sideGrad.addColorStop(0.0, '#1D0E07');
+          sideGrad.addColorStop(0.28, '#4E2C1B');
+          sideGrad.addColorStop(0.55, '#663B25');
+          sideGrad.addColorStop(0.82, '#351B0F');
+          sideGrad.addColorStop(1.0, '#160904');
+        }
+      } else if (isW) {
+        sideGrad.addColorStop(0.0, '#C5C5C5');
+        sideGrad.addColorStop(0.35, '#E8E8E8');
+        sideGrad.addColorStop(1.0, '#AEAEAE');
+      } else {
+        sideGrad.addColorStop(0.0, '#0A0A0A');
+        sideGrad.addColorStop(0.35, '#262626');
+        sideGrad.addColorStop(1.0, '#050505');
+      }
+      ctx.fillStyle = sideGrad;
+      ctx.fill();
+      ctx.lineWidth = isDragging ? 1.6 : 1.3;
+      ctx.strokeStyle = isDragging ? '#ffd700' : (isWood ? '#2A1409' : '#000000');
+      ctx.stroke();
+
+      // Subtle vertical wood grain streaks on cylinder edge
+      if (isWood) {
+        ctx.save();
+        ctx.clip();
+        ctx.strokeStyle = isW ? 'rgba(92, 54, 18, 0.22)' : 'rgba(255, 200, 150, 0.10)';
+        ctx.lineWidth = 1.0;
+        for (let g = -3; g <= 3; g++) {
+          const gx = cx + g * rx * 0.26;
+          ctx.beginPath();
+          ctx.moveTo(gx, cy);
+          ctx.lineTo(gx, cy + discH + ry);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Top Ellipse Disc Surface
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+
+      if (isWood) {
+        // Concave lathe-turned radial lighting on wooden disc top
+        const topGrad = ctx.createRadialGradient(
+          cx - rx * 0.18, cy - ry * 0.22, rx * 0.08,
+          cx, cy, rx * 1.05
+        );
+        if (isW) {
+          topGrad.addColorStop(0.0, '#E9C896');
+          topGrad.addColorStop(0.55, '#D8AD72');
+          topGrad.addColorStop(0.88, '#C69557');
+          topGrad.addColorStop(1.0, '#E6C28E');
+        } else {
+          topGrad.addColorStop(0.0, '#5E3723');
+          topGrad.addColorStop(0.55, '#422314');
+          topGrad.addColorStop(0.88, '#2C150A');
+          topGrad.addColorStop(1.0, '#5A3421');
+        }
+        ctx.fillStyle = topGrad;
+      } else {
+        ctx.fillStyle = isW ? '#FFFFFF' : '#111111';
+      }
+      ctx.fill();
+
+      ctx.lineWidth = isDragging ? 1.6 : 1.3;
+      ctx.strokeStyle = isDragging ? '#ffd700' : (isWood ? (isW ? '#8C5B2B' : '#1A0B05') : (isW ? '#222222' : '#000000'));
+      ctx.stroke();
+
+      if (isWood) {
+        // Subtle natural wood grain across the top face
+        ctx.save();
+        ctx.clip();
+        ctx.strokeStyle = isW ? 'rgba(115, 68, 24, 0.16)' : 'rgba(16, 6, 2, 0.28)';
+        ctx.lineWidth = 1.0;
+        for (let k = -2; k <= 2; k++) {
+          ctx.beginPath();
+          ctx.moveTo(cx - rx, cy + k * ry * 0.34);
+          ctx.quadraticCurveTo(cx, cy + k * ry * 0.34 + (k % 2 === 0 ? 2 : -2), cx + rx, cy + k * ry * 0.34);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Concentric lathe-turned carved grooves (just like the wooden checkers photos)
+        const rings = [0.80, 0.58, 0.36, 0.17];
+        rings.forEach((f, idx) => {
+          // Dark shadow groove
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 0.6, rx * f, ry * f, 0, 0, Math.PI * 2);
+          ctx.lineWidth = idx === 0 ? 1.5 : 1.2;
+          ctx.strokeStyle = isW ? 'rgba(112, 68, 26, 0.45)' : 'rgba(18, 7, 2, 0.65)';
+          ctx.stroke();
+
+          // Warm wood bevel highlight
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - 0.5, rx * f * 0.96, ry * f * 0.96, 0, 0, Math.PI * 2);
+          ctx.lineWidth = 0.85;
+          ctx.strokeStyle = isW ? 'rgba(255, 236, 200, 0.48)' : 'rgba(176, 122, 82, 0.30)';
+          ctx.stroke();
+        });
+      } else {
+        // Subtle inner rim accent for non-wood pieces
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+        ctx.lineWidth = 1.0;
+        ctx.strokeStyle = isW ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.15)';
+        ctx.stroke();
+      }
+
+      // King emblem
+      if (isKing(p)) {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 0.46, ry * 0.46, 0, 0, Math.PI * 2);
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#FFB703';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 0.22, ry * 0.22, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFB703';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     function drawCanvasFallback() {
       const container = document.getElementById('canvas-container');
       if (!container) return;
@@ -2053,6 +2339,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const theme = THEMES[currentThemeKey] || THEMES.tournament;
+      const isWood = !!theme.wooden;
 
       const minDim = Math.min(canvas.width, canvas.height) * 0.93 * cameraZoom;
       const boardSize = minDim;
@@ -2060,16 +2347,26 @@
       const startY = (canvas.height - boardSize) / 2;
       const tileSize = boardSize / 10;
 
-      // Soft board shadow + border outline so the board floats cleanly over the tropical backdrop
+      // Soft board shadow + frame border so the board rests cleanly on the wooden table
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
       ctx.shadowBlur = 24;
       ctx.shadowOffsetY = 8;
       ctx.fillStyle = '#' + theme.frame.toString(16).padStart(6, '0');
-      ctx.fillRect(startX - 4, startY - 4, boardSize + 8, boardSize + 8);
+      const framePad = isWood ? 8 : 4;
+      ctx.fillRect(startX - framePad, startY - framePad, boardSize + framePad * 2, boardSize + framePad * 2);
       ctx.restore();
 
-      // Board Grid (Matching draught.avif natural wood tones)
+      if (isWood) {
+        // Subtle bevel highlight on handcrafted wooden frame
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 212, 152, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(startX - framePad + 1, startY - framePad + 1, boardSize + framePad * 2 - 2, boardSize + framePad * 2 - 2);
+        ctx.restore();
+      }
+
+      // Board Grid
       for (let r = 0; r < 10; r++) {
         for (let c = 0; c < 10; c++) {
           const drawR = isFlipped ? (9 - r) : r;
@@ -2083,6 +2380,24 @@
             ? '#' + theme.darkSquare.toString(16).padStart(6, '0')
             : '#' + theme.lightSquare.toString(16).padStart(6, '0');
           ctx.fillRect(x, y, tileSize, tileSize);
+
+          // Handcrafted Wood Set: subtle wood grain & dark burnt-wood carved square borders
+          if (isWood) {
+            ctx.save();
+            ctx.strokeStyle = isDark ? 'rgba(32, 10, 3, 0.22)' : 'rgba(130, 82, 32, 0.14)';
+            ctx.lineWidth = 1;
+            for (let g = 1; g <= 4; g++) {
+              const gy = y + (tileSize * g) / 5;
+              ctx.beginPath();
+              ctx.moveTo(x, gy);
+              ctx.lineTo(x + tileSize, gy);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = theme.gridLine || '#2B1208';
+            ctx.lineWidth = 1.8;
+            ctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
+            ctx.restore();
+          }
 
           if (isDark) {
             const sq = coordToSq(drawR, drawC);
@@ -2113,115 +2428,17 @@
               ctx.restore();
             }
 
-            // 2. 3D Cylindrical Disc Pieces (matching draught.avif)
+            // 2. Render Piece
             if (p) {
               const cx = x + tileSize * 0.5;
               const cy = y + tileSize * 0.44;
-              const rx = tileSize * 0.41;    // Horizontal radius
-              const ry = tileSize * 0.21;    // Vertical ellipse radius (perspective)
-              const discH = tileSize * 0.14; // 3D cylinder edge height
-              const isW = isWhite(p);
-
-              // Soft drop shadow underneath piece
-              ctx.save();
-              ctx.beginPath();
-              ctx.ellipse(cx, cy + discH + 3.5, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2);
-              ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-              ctx.fill();
-              ctx.restore();
-
-              // Flashing alert halo when player doesn't see where to play
-              if (hintFlashUntil > performance.now() && hintFlashSqs.has(sq)) {
-                const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.016);
-                ctx.save();
-                ctx.beginPath();
-                ctx.ellipse(cx, cy + discH * 0.5, rx * (1.10 + pulse * 0.14), ry * (1.25 + pulse * 0.18), 0, 0, Math.PI * 2);
-                ctx.strokeStyle = pulse > 0.5 ? '#00ffff' : '#ffd700';
-                ctx.lineWidth = 3.0 + pulse * 2.5;
-                ctx.shadowColor = pulse > 0.5 ? 'rgba(0, 255, 255, 0.95)' : 'rgba(255, 215, 0, 0.95)';
-                ctx.shadowBlur = 14 + pulse * 10;
-                ctx.stroke();
-                ctx.restore();
-              }
-
-              // Selection glow
-              if (selectedSq === sq) {
-                ctx.save();
-                ctx.beginPath();
-                ctx.ellipse(cx, cy + discH * 0.5, rx * 1.12, ry * 1.30, 0, 0, Math.PI * 2);
-                ctx.strokeStyle = '#ffd700';
-                ctx.lineWidth = 3.5;
-                ctx.shadowColor = 'rgba(255, 215, 0, 0.85)';
-                ctx.shadowBlur = 10;
-                ctx.stroke();
-                ctx.restore();
-              }
-
-              // 3D Side Edge / Cylinder Body
-              ctx.save();
-              ctx.beginPath();
-              ctx.ellipse(cx, cy + discH, rx, ry, 0, 0, Math.PI); // Bottom curve
-              ctx.lineTo(cx - rx, cy); // Left side
-              ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true); // Top curve
-              ctx.lineTo(cx + rx, cy + discH); // Right side
-              ctx.closePath();
-
-              if (isW) {
-                const sideGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
-                sideGrad.addColorStop(0.0, '#C5C5C5');
-                sideGrad.addColorStop(0.35, '#E8E8E8');
-                sideGrad.addColorStop(1.0, '#AEAEAE');
-                ctx.fillStyle = sideGrad;
-              } else {
-                const sideGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
-                sideGrad.addColorStop(0.0, '#0A0A0A');
-                sideGrad.addColorStop(0.35, '#262626');
-                sideGrad.addColorStop(1.0, '#050505');
-                ctx.fillStyle = sideGrad;
-              }
-              ctx.fill();
-              ctx.lineWidth = 1.4;
-              ctx.strokeStyle = '#000000';
-              ctx.stroke();
-              ctx.restore();
-
-              // Top Ellipse Disc Surface
-              ctx.save();
-              ctx.beginPath();
-              ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-
-              if (isW) {
-                ctx.fillStyle = '#FFFFFF';
-              } else {
-                ctx.fillStyle = '#111111';
-              }
-              ctx.fill();
-
-              ctx.lineWidth = 1.4;
-              ctx.strokeStyle = isW ? '#222222' : '#000000';
-              ctx.stroke();
-
-              // Subtle inner rim accent
-              ctx.beginPath();
-              ctx.ellipse(cx, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
-              ctx.lineWidth = 1.0;
-              ctx.strokeStyle = isW ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.15)';
-              ctx.stroke();
-
-              // King emblem
-              if (isKing(p)) {
-                ctx.beginPath();
-                ctx.ellipse(cx, cy, rx * 0.44, ry * 0.44, 0, 0, Math.PI * 2);
-                ctx.lineWidth = 2.2;
-                ctx.strokeStyle = '#FFB703';
-                ctx.stroke();
-
-                ctx.beginPath();
-                ctx.ellipse(cx, cy, rx * 0.22, ry * 0.22, 0, 0, Math.PI * 2);
-                ctx.fillStyle = '#FFB703';
-                ctx.fill();
-              }
-              ctx.restore();
+              const rx = tileSize * 0.41;
+              const ry = tileSize * 0.21;
+              const discH = tileSize * 0.14;
+              draw2DPiece(ctx, p, cx, cy, rx, ry, discH, theme, {
+                selected: selectedSq === sq,
+                hinted: hintFlashUntil > performance.now() && hintFlashSqs.has(sq)
+              });
             }
           }
         }
@@ -2241,156 +2458,31 @@
         const animX = startX + displayC * tileSize;
         const animY = startY + displayR * tileSize;
 
-        const cx = animX + tileSize * 0.5;
-        const cy = animY + tileSize * 0.44;
-        const rx = tileSize * 0.41;
-        const ry = tileSize * 0.21;
-        const discH = tileSize * 0.14;
-        const isW = isWhite(p);
-
-        // Soft drop shadow underneath moving piece (subtle lift shadow)
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + discH + 5, rx * 1.02, ry * 1.02, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.50)';
-        ctx.fill();
-        ctx.restore();
-
-        // 3D Side Edge / Cylinder Body
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + discH, rx, ry, 0, 0, Math.PI);
-        ctx.lineTo(cx - rx, cy);
-        ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true);
-        ctx.lineTo(cx + rx, cy + discH);
-        ctx.closePath();
-
-        if (isW) {
-          const sideGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
-          sideGrad.addColorStop(0.0, '#C5C5C5');
-          sideGrad.addColorStop(0.35, '#E8E8E8');
-          sideGrad.addColorStop(1.0, '#AEAEAE');
-          ctx.fillStyle = sideGrad;
-        } else {
-          const sideGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
-          sideGrad.addColorStop(0.0, '#0A0A0A');
-          sideGrad.addColorStop(0.35, '#262626');
-          sideGrad.addColorStop(1.0, '#050505');
-          ctx.fillStyle = sideGrad;
-        }
-        ctx.fill();
-        ctx.lineWidth = 1.4;
-        ctx.strokeStyle = '#000000';
-        ctx.stroke();
-        ctx.restore();
-
-        // Top Ellipse Disc Surface
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fillStyle = isW ? '#FFFFFF' : '#111111';
-        ctx.fill();
-
-        ctx.lineWidth = 1.4;
-        ctx.strokeStyle = isW ? '#222222' : '#000000';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
-        ctx.lineWidth = 1.0;
-        ctx.strokeStyle = isW ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.15)';
-        ctx.stroke();
-
-        if (isKing(p)) {
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, rx * 0.44, ry * 0.44, 0, 0, Math.PI * 2);
-          ctx.lineWidth = 2.2;
-          ctx.strokeStyle = '#FFB703';
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, rx * 0.22, ry * 0.22, 0, 0, Math.PI * 2);
-          ctx.fillStyle = '#FFB703';
-          ctx.fill();
-        }
-        ctx.restore();
+        draw2DPiece(
+          ctx, p,
+          animX + tileSize * 0.5,
+          animY + tileSize * 0.44,
+          tileSize * 0.41,
+          tileSize * 0.21,
+          tileSize * 0.14,
+          theme,
+          { lifted: true }
+        );
       }
 
       // Render pushed / dragged 2D piece following finger or cursor ON TOP
       if (dragging2DPiece && dragging2DPiece.isDragging) {
-        const p = dragging2DPiece.piece;
-        const cx = dragging2DPiece.curX;
-        const cy = dragging2DPiece.curY - tileSize * 0.06;
-        const rx = tileSize * 0.43;
-        const ry = tileSize * 0.22;
-        const discH = tileSize * 0.15;
-        const isW = isWhite(p);
-
-        // Lifted drop shadow
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + discH + 8, rx * 1.04, ry * 1.04, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-        ctx.fill();
-        ctx.restore();
-
-        // 3D Side Edge / Cylinder Body
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + discH, rx, ry, 0, 0, Math.PI);
-        ctx.lineTo(cx - rx, cy);
-        ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true);
-        ctx.lineTo(cx + rx, cy + discH);
-        ctx.closePath();
-
-        if (isW) {
-          const sideGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
-          sideGrad.addColorStop(0.0, '#C5C5C5');
-          sideGrad.addColorStop(0.35, '#E8E8E8');
-          sideGrad.addColorStop(1.0, '#AEAEAE');
-          ctx.fillStyle = sideGrad;
-        } else {
-          const sideGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
-          sideGrad.addColorStop(0.0, '#0A0A0A');
-          sideGrad.addColorStop(0.35, '#262626');
-          sideGrad.addColorStop(1.0, '#050505');
-          ctx.fillStyle = sideGrad;
-        }
-        ctx.fill();
-        ctx.lineWidth = 1.6;
-        ctx.strokeStyle = '#ffd700';
-        ctx.stroke();
-        ctx.restore();
-
-        // Top Ellipse Disc Surface
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fillStyle = isW ? '#FFFFFF' : '#111111';
-        ctx.fill();
-        ctx.lineWidth = 1.6;
-        ctx.strokeStyle = '#ffd700';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
-        ctx.lineWidth = 1.0;
-        ctx.strokeStyle = isW ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.15)';
-        ctx.stroke();
-
-        if (isKing(p)) {
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, rx * 0.44, ry * 0.44, 0, 0, Math.PI * 2);
-          ctx.lineWidth = 2.2;
-          ctx.strokeStyle = '#FFB703';
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, rx * 0.22, ry * 0.22, 0, 0, Math.PI * 2);
-          ctx.fillStyle = '#FFB703';
-          ctx.fill();
-        }
-        ctx.restore();
+        draw2DPiece(
+          ctx,
+          dragging2DPiece.piece,
+          dragging2DPiece.curX,
+          dragging2DPiece.curY - tileSize * 0.06,
+          tileSize * 0.43,
+          tileSize * 0.22,
+          tileSize * 0.15,
+          theme,
+          { dragging: true }
+        );
       }
     }
 
