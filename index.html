@@ -546,7 +546,8 @@
     }
 
     .dropdown-options.open {
-      max-height: 300px;
+      max-height: 360px;
+      overflow-y: auto;
       border-width: 1px;
       margin-top: 4px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
@@ -896,7 +897,7 @@
     <img id="coverMediaLayer" alt="Draught Caribbean 3D Animated Cover" />
     <div class="cover-content">
       <button id="coverStartBtn" class="cover-start-btn">Start Game</button>
-      <div class="cover-sub">Web v13 • Tap Anywhere to Play</div>
+      <div class="cover-sub">Web v14 • Tap Anywhere to Play</div>
     </div>
   </div>
 
@@ -978,7 +979,7 @@
   <!-- Temporary Slide-Out Control Drawer (Scrollable in Landscape) -->
   <div id="slideMenu" class="slide-menu">
     <div class="slide-menu-header">
-      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v13)</span></div>
+      <div class="slide-menu-title">⚙️ Game Settings <span style="font-size:11px; color:#00ff88; font-weight:600; opacity:0.85;">(Web v14)</span></div>
       <button id="closeSlideMenuBtn" class="icon-btn" style="width:32px; height:32px; font-size:14px;">✕</button>
     </div>
 
@@ -1011,6 +1012,9 @@
       <div id="themeDropdownOptions" class="dropdown-options">
         <div class="dropdown-item active" data-value="tournament">🏆 Tournament (Green & White)</div>
         <div class="dropdown-item" data-value="woodcraft">🪵 Handcrafted Wood Set</div>
+        <div class="dropdown-item" data-value="ebonycraft">🪵 Handcrafted Ebony & Cedar</div>
+        <div class="dropdown-item" data-value="seashell">🐚 Tropical Seashell Reef</div>
+        <div class="dropdown-item" data-value="coconut">🥥 Caribbean Coconut Grove</div>
         <div class="dropdown-item" data-value="classic">🏺 Terracotta & Amber</div>
         <div class="dropdown-item" data-value="caribbean">🌊 Caribbean Teal & Aqua</div>
         <div class="dropdown-item" data-value="midnight">🌌 Midnight Indigo & Slate</div>
@@ -1521,7 +1525,7 @@
         blackPiece: 0x111111,
         blackRing: 0x888888,
         crownColor: 0xFFB703,
-        wooden: false
+        style: 'standard'
       },
       woodcraft: {
         name: "Handcrafted Wood Set",
@@ -1529,12 +1533,61 @@
         darkSquare: 0x7A3418,
         lightSquare: 0xDFB26D,
         gridLine: '#2B1208',
+        sqDarkHex: '#7A3418',
+        sqDarkGrain: '#331206',
+        sqLightHex: '#DFB26D',
+        sqLightGrain: '#8C5824',
         whitePiece: 0xDFB780,
         whiteRing: 0x8B5A2B,
         blackPiece: 0x4A2918,
         blackRing: 0x8C5E3C,
         crownColor: 0xF4C430,
-        wooden: true
+        style: 'wood',
+        woodVariant: 'mahogany'
+      },
+      ebonycraft: {
+        name: "Handcrafted Ebony & Cedar",
+        frame: 0x241B15,
+        darkSquare: 0x3B2B20,
+        lightSquare: 0xB88B58,
+        gridLine: '#140D08',
+        sqDarkHex: '#3B2B20',
+        sqDarkGrain: '#140D08',
+        sqLightHex: '#B88B58',
+        sqLightGrain: '#6B4423',
+        whitePiece: 0xD4B07A,
+        whiteRing: 0x7A5429,
+        blackPiece: 0x221B17,
+        blackRing: 0x6E5A49,
+        crownColor: 0xF5B82E,
+        style: 'wood',
+        woodVariant: 'ebony'
+      },
+      seashell: {
+        name: "Tropical Seashell Reef",
+        frame: 0x0C4A56,
+        darkSquare: 0x167885,
+        lightSquare: 0xE6C68E,
+        gridLine: 'rgba(10, 56, 66, 0.35)',
+        whitePiece: 0xF6E8D5,
+        whiteRing: 0xC99E76,
+        blackPiece: 0x5B3A5E,
+        blackRing: 0xD49BB8,
+        crownColor: 0xFFD166,
+        style: 'seashell'
+      },
+      coconut: {
+        name: "Caribbean Coconut Grove",
+        frame: 0x3D2614,
+        darkSquare: 0x2D6A3E,
+        lightSquare: 0xD9B37C,
+        gridLine: 'rgba(38, 22, 10, 0.35)',
+        whitePiece: 0xF7F1E3,
+        whiteRing: 0x6E4223,
+        blackPiece: 0x5C351B,
+        blackRing: 0x2A1408,
+        crownColor: 0xFFB703,
+        style: 'coconut'
       },
       classic: {
         name: "Terracotta & Amber",
@@ -1546,7 +1599,7 @@
         blackPiece: 0x111111,
         blackRing: 0x888888,
         crownColor: 0xFFB703,
-        wooden: false
+        style: 'standard'
       },
       caribbean: {
         name: "Caribbean Teal & Aqua",
@@ -1558,7 +1611,7 @@
         blackPiece: 0x121A26,
         blackRing: 0x8E99A8,
         crownColor: 0xFFB703,
-        wooden: false
+        style: 'standard'
       },
       midnight: {
         name: "Midnight Indigo & Slate",
@@ -1570,15 +1623,15 @@
         blackPiece: 0x0D111A,
         blackRing: 0x94A3B8,
         crownColor: 0xFFB703,
-        wooden: false
+        style: 'standard'
       }
     };
 
-    // Cached procedural wood textures for 3D Handcrafted Wood Set
-    const woodTexCache = {};
+    // Cached procedural textures for 3D specialized themes (Wood, Seashell, Coconut)
+    const themeTexCache = {};
     function getWoodCanvasTexture(key, baseHex, grainHex, ringMode) {
       if (typeof THREE === 'undefined') return null;
-      if (woodTexCache[key]) return woodTexCache[key];
+      if (themeTexCache[key]) return themeTexCache[key];
 
       const c = document.createElement('canvas');
       c.width = 256;
@@ -1587,7 +1640,6 @@
       g.fillStyle = baseHex;
       g.fillRect(0, 0, 256, 256);
 
-      // Subtle wood grain fibers
       g.strokeStyle = grainHex;
       for (let i = 0; i < 42; i++) {
         g.globalAlpha = 0.08 + (i % 5) * 0.03;
@@ -1599,7 +1651,6 @@
         g.stroke();
       }
 
-      // Concentric carved lathe rings for top of wooden pieces
       if (ringMode) {
         g.globalAlpha = 0.34;
         [106, 84, 62, 42, 22].forEach((r, idx) => {
@@ -1614,7 +1665,127 @@
       g.globalAlpha = 1.0;
       const tex = new THREE.CanvasTexture(c);
       tex.needsUpdate = true;
-      woodTexCache[key] = tex;
+      themeTexCache[key] = tex;
+      return tex;
+    }
+
+    function getSeashellTexture(key, isW) {
+      if (typeof THREE === 'undefined') return null;
+      if (themeTexCache[key]) return themeTexCache[key];
+
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+
+      const grad = g.createRadialGradient(128, 170, 12, 128, 128, 130);
+      if (isW) {
+        grad.addColorStop(0.0, '#FFF8EE');
+        grad.addColorStop(0.5, '#F2D8B8');
+        grad.addColorStop(1.0, '#D4A57A');
+      } else {
+        grad.addColorStop(0.0, '#A56A8E');
+        grad.addColorStop(0.5, '#6B3D5E');
+        grad.addColorStop(1.0, '#3C1E38');
+      }
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 256);
+
+      // Fanning scallop shell ribs from hinge
+      for (let i = -7; i <= 7; i++) {
+        const ang = -Math.PI / 2 + i * 0.19;
+        g.beginPath();
+        g.moveTo(128, 215);
+        g.lineTo(128 + Math.cos(ang) * 220, 215 + Math.sin(ang) * 220);
+        g.lineWidth = 6;
+        g.strokeStyle = isW ? 'rgba(176, 118, 72, 0.36)' : 'rgba(28, 10, 26, 0.50)';
+        g.stroke();
+
+        g.beginPath();
+        g.moveTo(128, 215);
+        g.lineTo(128 + Math.cos(ang + 0.04) * 220, 215 + Math.sin(ang + 0.04) * 220);
+        g.lineWidth = 3;
+        g.strokeStyle = isW ? 'rgba(255, 252, 245, 0.55)' : 'rgba(232, 180, 214, 0.28)';
+        g.stroke();
+      }
+
+      // Growth rings across the shell
+      for (let r = 45; r <= 185; r += 35) {
+        g.beginPath();
+        g.arc(128, 215, r, Math.PI * 1.1, Math.PI * 1.9);
+        g.lineWidth = 2;
+        g.strokeStyle = isW ? 'rgba(160, 106, 66, 0.22)' : 'rgba(240, 195, 225, 0.20)';
+        g.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      themeTexCache[key] = tex;
+      return tex;
+    }
+
+    function getCoconutTexture(key, isW) {
+      if (typeof THREE === 'undefined') return null;
+      if (themeTexCache[key]) return themeTexCache[key];
+
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+
+      if (isW) {
+        // Halved coconut: dark fibrous husk rim, crisp white coconut meat, soft creamy center
+        g.fillStyle = '#5A3218';
+        g.fillRect(0, 0, 256, 256);
+
+        g.beginPath();
+        g.arc(128, 128, 108, 0, Math.PI * 2);
+        g.fillStyle = '#FAF5EA';
+        g.fill();
+
+        const innerGrad = g.createRadialGradient(128, 128, 8, 128, 128, 72);
+        innerGrad.addColorStop(0.0, '#D7CEBC');
+        innerGrad.addColorStop(0.75, '#EAE2D3');
+        innerGrad.addColorStop(1.0, '#FAF5EA');
+        g.beginPath();
+        g.arc(128, 128, 70, 0, Math.PI * 2);
+        g.fillStyle = innerGrad;
+        g.fill();
+      } else {
+        // Whole brown coconut husk with fibrous texture and 3 iconic coconut eyes
+        const huskGrad = g.createRadialGradient(110, 108, 14, 128, 128, 130);
+        huskGrad.addColorStop(0.0, '#854F29');
+        huskGrad.addColorStop(0.6, '#5A3218');
+        huskGrad.addColorStop(1.0, '#2F170A');
+        g.fillStyle = huskGrad;
+        g.fillRect(0, 0, 256, 256);
+
+        // Coconut fibers
+        for (let i = 0; i < 65; i++) {
+          g.beginPath();
+          const ang = (i / 65) * Math.PI * 2;
+          g.moveTo(128 + Math.cos(ang) * 28, 128 + Math.sin(ang) * 28);
+          g.lineTo(128 + Math.cos(ang) * 126, 128 + Math.sin(ang) * 126);
+          g.lineWidth = 1.5;
+          g.strokeStyle = i % 2 === 0 ? 'rgba(30, 12, 4, 0.34)' : 'rgba(176, 118, 72, 0.18)';
+          g.stroke();
+        }
+
+        // Three iconic coconut eyes
+        [[104, 106], [152, 106], [128, 148]].forEach(([ex, ey]) => {
+          g.beginPath();
+          g.ellipse(ex, ey, 16, 13, 0, 0, Math.PI * 2);
+          g.fillStyle = '#1E0D05';
+          g.fill();
+          g.lineWidth = 3;
+          g.strokeStyle = '#754422';
+          g.stroke();
+        });
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      themeTexCache[key] = tex;
       return tex;
     }
 
@@ -1815,16 +1986,17 @@
       const squareSize = 1.0;
       const offset = 4.5;
 
-      const lightMat = theme.wooden
+      const isWoodBoard = (theme.style === 'wood');
+      const lightMat = isWoodBoard
         ? new THREE.MeshStandardMaterial({
-            map: getWoodCanvasTexture('sq_light', '#DFB26D', '#8C5824', false),
+            map: getWoodCanvasTexture('sq_light_' + currentThemeKey, theme.sqLightHex || '#DFB26D', theme.sqLightGrain || '#8C5824', false),
             roughness: 0.48,
             metalness: 0.04
           })
         : new THREE.MeshStandardMaterial({ color: theme.lightSquare, roughness: 0.35 });
-      const darkMat = theme.wooden
+      const darkMat = isWoodBoard
         ? new THREE.MeshStandardMaterial({
-            map: getWoodCanvasTexture('sq_dark', '#7A3418', '#331206', false),
+            map: getWoodCanvasTexture('sq_dark_' + currentThemeKey, theme.sqDarkHex || '#7A3418', theme.sqDarkGrain || '#331206', false),
             roughness: 0.52,
             metalness: 0.05
           })
@@ -1859,16 +2031,32 @@
       const theme = THEMES[currentThemeKey] || THEMES.tournament;
       const group = new THREE.Group();
       const isW = isWhite(type);
+      const style = theme.style || 'standard';
 
       let mat;
-      if (theme.wooden) {
+      if (style === 'wood') {
+        const isEbony = (theme.woodVariant === 'ebony');
         const tex = isW
-          ? getWoodCanvasTexture('piece_wood_light', '#DFB780', '#8C5B2B', true)
-          : getWoodCanvasTexture('piece_wood_dark', '#4A2918', '#1D0D06', true);
+          ? getWoodCanvasTexture('piece_wood_light_' + theme.woodVariant, isEbony ? '#D4B07A' : '#DFB780', isEbony ? '#754C24' : '#8C5B2B', true)
+          : getWoodCanvasTexture('piece_wood_dark_' + theme.woodVariant, isEbony ? '#221B17' : '#4A2918', isEbony ? '#0C0806' : '#1D0D06', true);
         mat = new THREE.MeshStandardMaterial({
           map: tex,
           roughness: 0.42,
           metalness: 0.06
+        });
+      } else if (style === 'seashell') {
+        const tex = getSeashellTexture('piece_shell_' + (isW ? 'W' : 'B'), isW);
+        mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.24,
+          metalness: 0.14
+        });
+      } else if (style === 'coconut') {
+        const tex = getCoconutTexture('piece_coco_' + (isW ? 'W' : 'B'), isW);
+        mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: isW ? 0.35 : 0.72,
+          metalness: 0.03
         });
       } else {
         mat = new THREE.MeshStandardMaterial({
@@ -1878,43 +2066,82 @@
         });
       }
 
-      const bodyGeo = new THREE.CylinderGeometry(0.42, 0.44, 0.2, 32);
-      const body = new THREE.Mesh(bodyGeo, mat);
-      body.position.y = 0.1;
-      body.castShadow = true;
-      body.receiveShadow = true;
-      group.add(body);
+      if (style === 'seashell') {
+        // Domed scallop shell silhouette in 3D
+        const shellGeo = new THREE.CylinderGeometry(0.41, 0.44, 0.16, 24);
+        const body = new THREE.Mesh(shellGeo, mat);
+        body.position.y = 0.08;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        group.add(body);
 
-      if (theme.wooden) {
-        // Carved concentric lathe rings on top of wooden piece
-        const grooveMat = new THREE.MeshStandardMaterial({
-          color: isW ? 0xB88952 : 0x2F170B,
-          roughness: 0.5,
-          metalness: 0.04
-        });
-        [0.34, 0.23, 0.12].forEach((r) => {
-          const rGeo = new THREE.TorusGeometry(r, 0.022, 12, 32);
-          const rMesh = new THREE.Mesh(rGeo, grooveMat);
-          rMesh.rotation.x = Math.PI / 2;
-          rMesh.position.y = 0.202;
-          group.add(rMesh);
-        });
+        const domeGeo = new THREE.SphereGeometry(0.41, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.48);
+        const dome = new THREE.Mesh(domeGeo, mat);
+        dome.scale.set(1.0, 0.32, 1.0);
+        dome.position.y = 0.15;
+        group.add(dome);
+      } else if (style === 'coconut') {
+        // Rounded coconut half/shell silhouette in 3D
+        const cocoGeo = new THREE.CylinderGeometry(0.41, 0.43, 0.18, 28);
+        const body = new THREE.Mesh(cocoGeo, mat);
+        body.position.y = 0.09;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        group.add(body);
+
+        if (!isW) {
+          const capGeo = new THREE.SphereGeometry(0.41, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5);
+          const cap = new THREE.Mesh(capGeo, mat);
+          cap.scale.set(1.0, 0.38, 1.0);
+          cap.position.y = 0.17;
+          group.add(cap);
+        } else {
+          const rimGeo = new THREE.TorusGeometry(0.39, 0.04, 12, 32);
+          const rimMat = new THREE.MeshStandardMaterial({ color: 0x5A3218, roughness: 0.75 });
+          const rim = new THREE.Mesh(rimGeo, rimMat);
+          rim.rotation.x = Math.PI / 2;
+          rim.position.y = 0.185;
+          group.add(rim);
+        }
       } else {
-        const ringGeo = new THREE.TorusGeometry(0.28, 0.03, 16, 32);
-        const ringMat = new THREE.MeshStandardMaterial({
-          color: isW ? theme.whiteRing : theme.blackRing,
-          roughness: 0.2
-        });
-        const ring = new THREE.Mesh(ringGeo, ringMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = 0.201;
-        group.add(ring);
+        const bodyGeo = new THREE.CylinderGeometry(0.42, 0.44, 0.2, 32);
+        const body = new THREE.Mesh(bodyGeo, mat);
+        body.position.y = 0.1;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        group.add(body);
+
+        if (style === 'wood') {
+          const isEbony = (theme.woodVariant === 'ebony');
+          const grooveMat = new THREE.MeshStandardMaterial({
+            color: isW ? (isEbony ? 0x9C7240 : 0xB88952) : (isEbony ? 0x100B08 : 0x2F170B),
+            roughness: 0.5,
+            metalness: 0.04
+          });
+          [0.34, 0.23, 0.12].forEach((r) => {
+            const rGeo = new THREE.TorusGeometry(r, 0.022, 12, 32);
+            const rMesh = new THREE.Mesh(rGeo, grooveMat);
+            rMesh.rotation.x = Math.PI / 2;
+            rMesh.position.y = 0.202;
+            group.add(rMesh);
+          });
+        } else {
+          const ringGeo = new THREE.TorusGeometry(0.28, 0.03, 16, 32);
+          const ringMat = new THREE.MeshStandardMaterial({
+            color: isW ? theme.whiteRing : theme.blackRing,
+            roughness: 0.2
+          });
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 0.201;
+          group.add(ring);
+        }
       }
 
       if (isKing(type)) {
-        const topBody = new THREE.Mesh(bodyGeo, mat);
+        const topBodyGeo = new THREE.CylinderGeometry(0.38, 0.40, 0.18, 32);
+        const topBody = new THREE.Mesh(topBodyGeo, mat);
         topBody.position.y = 0.28;
-        topBody.scale.set(0.9, 0.9, 0.9);
         topBody.castShadow = true;
         group.add(topBody);
 
@@ -2130,7 +2357,11 @@
 
     function draw2DPiece(ctx, p, cx, cy, rx, ry, discH, theme, opts) {
       const isW = isWhite(p);
-      const isWood = !!theme.wooden;
+      const style = theme.style || 'standard';
+      const isWood = (style === 'wood');
+      const isShell = (style === 'seashell');
+      const isCoco = (style === 'coconut');
+      const isEbony = (theme.woodVariant === 'ebony');
       const isSelected = opts && opts.selected;
       const isLifted = opts && opts.lifted;
       const isHinted = opts && opts.hinted;
@@ -2173,7 +2404,237 @@
         ctx.restore();
       }
 
-      // 3D Side Edge / Cylinder Body
+      // --- SEASHELL PIECE RENDERER ---
+      if (isShell) {
+        // Scalloped fluted shell silhouette (fanning top + small hinge at bottom)
+        const shellRy = ry * 1.38;
+        const shellCy = cy + discH * 0.35;
+
+        function traceScallopPath(c, centerX, centerY, radX, radY) {
+          c.beginPath();
+          // Hinge tabs at bottom
+          c.moveTo(centerX - radX * 0.24, centerY + radY * 0.92);
+          c.lineTo(centerX + radX * 0.24, centerY + radY * 0.92);
+          c.lineTo(centerX + radX * 0.36, centerY + radY * 0.65);
+          // Fan out with scalloped wave lobes around the top arc
+          const lobes = 7;
+          for (let i = 0; i <= lobes; i++) {
+            const t0 = -0.15 * Math.PI - (i / lobes) * Math.PI * 0.70;
+            const t1 = -0.15 * Math.PI - ((i + 0.5) / lobes) * Math.PI * 0.70;
+            const t2 = -0.15 * Math.PI - ((i + 1) / lobes) * Math.PI * 0.70;
+            if (i < lobes) {
+              const cpX = centerX + Math.cos(t1) * radX * 1.09;
+              const cpY = centerY + Math.sin(t1) * radY * 1.09;
+              const endX = centerX + Math.cos(t2) * radX * 0.96;
+              const endY = centerY + Math.sin(t2) * radY * 0.96;
+              c.quadraticCurveTo(cpX, cpY, endX, endY);
+            }
+          }
+          c.lineTo(centerX - radX * 0.36, centerY + radY * 0.65);
+          c.closePath();
+        }
+
+        // Shell lower rim thickness
+        ctx.save();
+        traceScallopPath(ctx, cx, shellCy + discH * 0.55, rx * 0.98, shellRy * 0.96);
+        ctx.fillStyle = isW ? '#C69D76' : '#2E142A';
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = isDragging ? '#ffd700' : (isW ? '#8C623E' : '#180916');
+        ctx.stroke();
+        ctx.restore();
+
+        // Main shell dome surface
+        ctx.save();
+        traceScallopPath(ctx, cx, shellCy, rx * 1.0, shellRy * 0.98);
+        const sGrad = ctx.createRadialGradient(
+          cx - rx * 0.12, shellCy - shellRy * 0.18, rx * 0.08,
+          cx, shellCy + shellRy * 0.35, rx * 1.15
+        );
+        if (isW) {
+          // Pearl Cream & Peach Scallop Shell
+          sGrad.addColorStop(0.0, '#FFFBF5');
+          sGrad.addColorStop(0.45, '#F5DEC4');
+          sGrad.addColorStop(0.85, '#DFAF86');
+          sGrad.addColorStop(1.0, '#C78E63');
+        } else {
+          // Deep Purple-Plum & Coral Abalone Shell
+          sGrad.addColorStop(0.0, '#B5749B');
+          sGrad.addColorStop(0.45, '#734167');
+          sGrad.addColorStop(0.85, '#472343');
+          sGrad.addColorStop(1.0, '#2B1128');
+        }
+        ctx.fillStyle = sGrad;
+        ctx.fill();
+        ctx.lineWidth = isDragging ? 1.8 : 1.3;
+        ctx.strokeStyle = isDragging ? '#ffd700' : (isW ? '#8C623E' : '#1C0A1A');
+        ctx.stroke();
+
+        // Radiating fluted shell ribs
+        ctx.clip();
+        const hingeY = shellCy + shellRy * 0.85;
+        for (let rIdx = -3; rIdx <= 3; rIdx++) {
+          const ang = -Math.PI / 2 + rIdx * 0.25;
+          const endX = cx + Math.cos(ang) * rx * 1.2;
+          const endY = hingeY + Math.sin(ang) * shellRy * 2.1;
+
+          ctx.beginPath();
+          ctx.moveTo(cx, hingeY);
+          ctx.lineTo(endX, endY);
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = isW ? 'rgba(150, 96, 56, 0.42)' : 'rgba(26, 8, 24, 0.58)';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(cx + 1.2, hingeY);
+          ctx.lineTo(endX + 1.4, endY);
+          ctx.lineWidth = 1.0;
+          ctx.strokeStyle = isW ? 'rgba(255, 255, 255, 0.65)' : 'rgba(235, 185, 220, 0.30)';
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // King pearl & gold crest on seashell
+        if (isKing(p)) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, shellCy + shellRy * 0.05, rx * 0.30, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFD166';
+          ctx.fill();
+          ctx.lineWidth = 2.0;
+          ctx.strokeStyle = '#9E6A00';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx - rx * 0.06, shellCy, rx * 0.11, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFDF5';
+          ctx.fill();
+          ctx.restore();
+        }
+        return;
+      }
+
+      // --- COCONUT PIECE RENDERER ---
+      if (isCoco) {
+        const cocoRy = ry * 1.32;
+        const cocoCy = cy + discH * 0.25;
+
+        // Fibrous dark coconut lower husk body
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx, cocoCy + discH * 0.72, rx * 0.96, cocoRy * 0.88, 0, 0, Math.PI);
+        ctx.lineTo(cx - rx * 0.96, cocoCy);
+        ctx.ellipse(cx, cocoCy, rx * 0.96, cocoRy * 0.88, 0, Math.PI, 0, true);
+        ctx.closePath();
+
+        const huskSide = ctx.createLinearGradient(cx - rx, cocoCy, cx + rx, cocoCy);
+        huskSide.addColorStop(0.0, '#2B1408');
+        huskSide.addColorStop(0.35, '#663B1E');
+        huskSide.addColorStop(0.65, '#4F2B14');
+        huskSide.addColorStop(1.0, '#220F06');
+        ctx.fillStyle = huskSide;
+        ctx.fill();
+        ctx.lineWidth = isDragging ? 1.8 : 1.3;
+        ctx.strokeStyle = isDragging ? '#ffd700' : '#1A0B04';
+        ctx.stroke();
+        ctx.restore();
+
+        // Top surface of coconut
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx, cocoCy, rx * 0.98, cocoRy * 0.92, 0, 0, Math.PI * 2);
+
+        if (isW) {
+          // Halved Coconut: Dark brown husk rim -> crisp white coconut meat -> creamy hollow center
+          ctx.fillStyle = '#593118';
+          ctx.fill();
+          ctx.lineWidth = isDragging ? 1.8 : 1.4;
+          ctx.strokeStyle = isDragging ? '#ffd700' : '#241005';
+          ctx.stroke();
+
+          // White coconut flesh ring
+          ctx.beginPath();
+          ctx.ellipse(cx, cocoCy, rx * 0.83, cocoRy * 0.76, 0, 0, Math.PI * 2);
+          const meatGrad = ctx.createRadialGradient(cx, cocoCy, rx * 0.25, cx, cocoCy, rx * 0.85);
+          meatGrad.addColorStop(0.0, '#FFFDF7');
+          meatGrad.addColorStop(0.85, '#F5EFE0');
+          meatGrad.addColorStop(1.0, '#DFD2BC');
+          ctx.fillStyle = meatGrad;
+          ctx.fill();
+
+          // Hollow inner cavity
+          ctx.beginPath();
+          ctx.ellipse(cx, cocoCy + 0.8, rx * 0.50, cocoRy * 0.44, 0, 0, Math.PI * 2);
+          const cavGrad = ctx.createRadialGradient(cx - rx * 0.08, cocoCy - cocoRy * 0.08, 1, cx, cocoCy, rx * 0.54);
+          cavGrad.addColorStop(0.0, '#DFD5C2');
+          cavGrad.addColorStop(0.75, '#C4B69F');
+          cavGrad.addColorStop(1.0, '#A8977E');
+          ctx.fillStyle = cavGrad;
+          ctx.fill();
+        } else {
+          // Whole Brown Coconut Shell with fibers & 3 iconic coconut eyes
+          const shellGrad = ctx.createRadialGradient(
+            cx - rx * 0.22, cocoCy - cocoRy * 0.24, rx * 0.08,
+            cx, cocoCy, rx * 1.05
+          );
+          shellGrad.addColorStop(0.0, '#8A542D');
+          shellGrad.addColorStop(0.52, '#5E3419');
+          shellGrad.addColorStop(0.88, '#3B1E0D');
+          shellGrad.addColorStop(1.0, '#261106');
+          ctx.fillStyle = shellGrad;
+          ctx.fill();
+          ctx.lineWidth = isDragging ? 1.8 : 1.4;
+          ctx.strokeStyle = isDragging ? '#ffd700' : '#1A0B04';
+          ctx.stroke();
+
+          // Fibrous ridges radiating softly
+          ctx.save();
+          ctx.clip();
+          ctx.strokeStyle = 'rgba(28, 11, 4, 0.34)';
+          ctx.lineWidth = 1.0;
+          for (let f = -3; f <= 3; f++) {
+            ctx.beginPath();
+            ctx.moveTo(cx - rx, cocoCy + f * cocoRy * 0.26);
+            ctx.quadraticCurveTo(cx, cocoCy + f * cocoRy * 0.26 + (f % 2 === 0 ? 2.5 : -2.5), cx + rx, cocoCy + f * cocoRy * 0.26);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Three iconic coconut eyes
+          const eyeOffsets = [
+            [-rx * 0.23, -cocoRy * 0.16],
+            [ rx * 0.23, -cocoRy * 0.16],
+            [ 0,          cocoRy * 0.25]
+          ];
+          eyeOffsets.forEach(([ox, oy]) => {
+            ctx.beginPath();
+            ctx.ellipse(cx + ox, cocoCy + oy, rx * 0.12, cocoRy * 0.13, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#1C0C04';
+            ctx.fill();
+            ctx.lineWidth = 1.0;
+            ctx.strokeStyle = 'rgba(155, 102, 58, 0.45)';
+            ctx.stroke();
+          });
+        }
+
+        // King golden ring emblem on coconut
+        if (isKing(p)) {
+          ctx.beginPath();
+          ctx.ellipse(cx, cocoCy, rx * 0.46, cocoRy * 0.42, 0, 0, Math.PI * 2);
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = '#FFB703';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.ellipse(cx, cocoCy, rx * 0.18, cocoRy * 0.17, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFB703';
+          ctx.fill();
+        }
+        ctx.restore();
+        return;
+      }
+
+      // --- WOOD & STANDARD CYLINDRICAL DISC PIECE RENDERER ---
       ctx.save();
       ctx.beginPath();
       ctx.ellipse(cx, cy + discH, rx, ry, 0, 0, Math.PI);
@@ -2185,19 +2646,33 @@
       const sideGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
       if (isWood) {
         if (isW) {
-          // Carved Honey Maple / Birch vertical grain side
-          sideGrad.addColorStop(0.0, '#9E703B');
-          sideGrad.addColorStop(0.28, '#D7AB72');
-          sideGrad.addColorStop(0.55, '#E4BE8A');
-          sideGrad.addColorStop(0.82, '#B6854B');
-          sideGrad.addColorStop(1.0, '#8A5D2B');
+          if (isEbony) {
+            sideGrad.addColorStop(0.0, '#8A6234');
+            sideGrad.addColorStop(0.30, '#C79B62');
+            sideGrad.addColorStop(0.55, '#DFB985');
+            sideGrad.addColorStop(0.82, '#A57842');
+            sideGrad.addColorStop(1.0, '#785228');
+          } else {
+            sideGrad.addColorStop(0.0, '#9E703B');
+            sideGrad.addColorStop(0.28, '#D7AB72');
+            sideGrad.addColorStop(0.55, '#E4BE8A');
+            sideGrad.addColorStop(0.82, '#B6854B');
+            sideGrad.addColorStop(1.0, '#8A5D2B');
+          }
         } else {
-          // Carved Dark Walnut / Espresso side
-          sideGrad.addColorStop(0.0, '#1D0E07');
-          sideGrad.addColorStop(0.28, '#4E2C1B');
-          sideGrad.addColorStop(0.55, '#663B25');
-          sideGrad.addColorStop(0.82, '#351B0F');
-          sideGrad.addColorStop(1.0, '#160904');
+          if (isEbony) {
+            sideGrad.addColorStop(0.0, '#0D0907');
+            sideGrad.addColorStop(0.30, '#2B221D');
+            sideGrad.addColorStop(0.55, '#3C3029');
+            sideGrad.addColorStop(0.82, '#1B1410');
+            sideGrad.addColorStop(1.0, '#090605');
+          } else {
+            sideGrad.addColorStop(0.0, '#1D0E07');
+            sideGrad.addColorStop(0.28, '#4E2C1B');
+            sideGrad.addColorStop(0.55, '#663B25');
+            sideGrad.addColorStop(0.82, '#351B0F');
+            sideGrad.addColorStop(1.0, '#160904');
+          }
         }
       } else if (isW) {
         sideGrad.addColorStop(0.0, '#C5C5C5');
@@ -2214,7 +2689,6 @@
       ctx.strokeStyle = isDragging ? '#ffd700' : (isWood ? '#2A1409' : '#000000');
       ctx.stroke();
 
-      // Subtle vertical wood grain streaks on cylinder edge
       if (isWood) {
         ctx.save();
         ctx.clip();
@@ -2237,21 +2711,20 @@
       ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
 
       if (isWood) {
-        // Concave lathe-turned radial lighting on wooden disc top
         const topGrad = ctx.createRadialGradient(
           cx - rx * 0.18, cy - ry * 0.22, rx * 0.08,
           cx, cy, rx * 1.05
         );
         if (isW) {
-          topGrad.addColorStop(0.0, '#E9C896');
-          topGrad.addColorStop(0.55, '#D8AD72');
-          topGrad.addColorStop(0.88, '#C69557');
-          topGrad.addColorStop(1.0, '#E6C28E');
+          topGrad.addColorStop(0.0, isEbony ? '#E2BF8A' : '#E9C896');
+          topGrad.addColorStop(0.55, isEbony ? '#CCA167' : '#D8AD72');
+          topGrad.addColorStop(0.88, isEbony ? '#B5864B' : '#C69557');
+          topGrad.addColorStop(1.0, isEbony ? '#DDB982' : '#E6C28E');
         } else {
-          topGrad.addColorStop(0.0, '#5E3723');
-          topGrad.addColorStop(0.55, '#422314');
-          topGrad.addColorStop(0.88, '#2C150A');
-          topGrad.addColorStop(1.0, '#5A3421');
+          topGrad.addColorStop(0.0, isEbony ? '#3A302A' : '#5E3723');
+          topGrad.addColorStop(0.55, isEbony ? '#241C18' : '#422314');
+          topGrad.addColorStop(0.88, isEbony ? '#140F0C' : '#2C150A');
+          topGrad.addColorStop(1.0, isEbony ? '#362C26' : '#5A3421');
         }
         ctx.fillStyle = topGrad;
       } else {
@@ -2264,7 +2737,6 @@
       ctx.stroke();
 
       if (isWood) {
-        // Subtle natural wood grain across the top face
         ctx.save();
         ctx.clip();
         ctx.strokeStyle = isW ? 'rgba(115, 68, 24, 0.16)' : 'rgba(16, 6, 2, 0.28)';
@@ -2277,25 +2749,21 @@
         }
         ctx.restore();
 
-        // Concentric lathe-turned carved grooves (just like the wooden checkers photos)
         const rings = [0.80, 0.58, 0.36, 0.17];
         rings.forEach((f, idx) => {
-          // Dark shadow groove
           ctx.beginPath();
           ctx.ellipse(cx, cy + 0.6, rx * f, ry * f, 0, 0, Math.PI * 2);
           ctx.lineWidth = idx === 0 ? 1.5 : 1.2;
-          ctx.strokeStyle = isW ? 'rgba(112, 68, 26, 0.45)' : 'rgba(18, 7, 2, 0.65)';
+          ctx.strokeStyle = isW ? 'rgba(112, 68, 26, 0.45)' : 'rgba(18, 7, 2, 0.68)';
           ctx.stroke();
 
-          // Warm wood bevel highlight
           ctx.beginPath();
           ctx.ellipse(cx, cy - 0.5, rx * f * 0.96, ry * f * 0.96, 0, 0, Math.PI * 2);
           ctx.lineWidth = 0.85;
-          ctx.strokeStyle = isW ? 'rgba(255, 236, 200, 0.48)' : 'rgba(176, 122, 82, 0.30)';
+          ctx.strokeStyle = isW ? 'rgba(255, 236, 200, 0.48)' : 'rgba(186, 152, 122, 0.28)';
           ctx.stroke();
         });
       } else {
-        // Subtle inner rim accent for non-wood pieces
         ctx.beginPath();
         ctx.ellipse(cx, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
         ctx.lineWidth = 1.0;
@@ -2303,7 +2771,6 @@
         ctx.stroke();
       }
 
-      // King emblem
       if (isKing(p)) {
         ctx.beginPath();
         ctx.ellipse(cx, cy, rx * 0.46, ry * 0.46, 0, 0, Math.PI * 2);
@@ -2339,7 +2806,10 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const theme = THEMES[currentThemeKey] || THEMES.tournament;
-      const isWood = !!theme.wooden;
+      const style = theme.style || 'standard';
+      const isWood = (style === 'wood');
+      const isShell = (style === 'seashell');
+      const isCoco = (style === 'coconut');
 
       const minDim = Math.min(canvas.width, canvas.height) * 0.93 * cameraZoom;
       const boardSize = minDim;
@@ -2353,14 +2823,13 @@
       ctx.shadowBlur = 24;
       ctx.shadowOffsetY = 8;
       ctx.fillStyle = '#' + theme.frame.toString(16).padStart(6, '0');
-      const framePad = isWood ? 8 : 4;
+      const framePad = (isWood || isShell || isCoco) ? 8 : 4;
       ctx.fillRect(startX - framePad, startY - framePad, boardSize + framePad * 2, boardSize + framePad * 2);
       ctx.restore();
 
-      if (isWood) {
-        // Subtle bevel highlight on handcrafted wooden frame
+      if (isWood || isShell || isCoco) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 212, 152, 0.28)';
+        ctx.strokeStyle = isShell ? 'rgba(130, 232, 240, 0.35)' : 'rgba(255, 212, 152, 0.28)';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(startX - framePad + 1, startY - framePad + 1, boardSize + framePad * 2 - 2, boardSize + framePad * 2 - 2);
         ctx.restore();
@@ -2381,10 +2850,10 @@
             : '#' + theme.lightSquare.toString(16).padStart(6, '0');
           ctx.fillRect(x, y, tileSize, tileSize);
 
-          // Handcrafted Wood Set: subtle wood grain & dark burnt-wood carved square borders
+          // Handcrafted Wood Sets: wood grain & dark burnt-wood carved square borders
           if (isWood) {
             ctx.save();
-            ctx.strokeStyle = isDark ? 'rgba(32, 10, 3, 0.22)' : 'rgba(130, 82, 32, 0.14)';
+            ctx.strokeStyle = isDark ? 'rgba(22, 8, 2, 0.24)' : 'rgba(115, 72, 28, 0.15)';
             ctx.lineWidth = 1;
             for (let g = 1; g <= 4; g++) {
               const gy = y + (tileSize * g) / 5;
@@ -2397,13 +2866,40 @@
             ctx.lineWidth = 1.8;
             ctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
             ctx.restore();
+          } else if (isShell) {
+            // Tropical Seashell Reef: subtle water shimmer on teal tiles, soft sand ripples on beach tiles
+            ctx.save();
+            ctx.strokeStyle = isDark ? 'rgba(165, 245, 245, 0.14)' : 'rgba(182, 140, 82, 0.15)';
+            ctx.lineWidth = 1.1;
+            for (let w = 1; w <= 2; w++) {
+              const wy = y + (tileSize * w) / 3;
+              ctx.beginPath();
+              ctx.moveTo(x + 3, wy);
+              ctx.quadraticCurveTo(x + tileSize * 0.5, wy + (w === 1 ? -3 : 3), x + tileSize - 3, wy);
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else if (isCoco) {
+            // Coconut Grove: subtle woven palm-leaf diagonal texture on green tiles
+            ctx.save();
+            if (isDark) {
+              ctx.strokeStyle = 'rgba(180, 235, 165, 0.10)';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(x + 2, y + tileSize - 2);
+              ctx.lineTo(x + tileSize - 2, y + 2);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = theme.gridLine || 'rgba(38, 22, 10, 0.30)';
+            ctx.lineWidth = 1.0;
+            ctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
+            ctx.restore();
           }
 
           if (isDark) {
             const sq = coordToSq(drawR, drawC);
             let p = boardState[sq];
 
-            // Suppress static drawing of moving or dragged piece at its origin square
             if (animating2DPiece && sq === animating2DPiece.fromSq) {
               p = null;
             }
